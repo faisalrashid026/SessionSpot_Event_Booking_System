@@ -13,8 +13,8 @@ import {
   currentUser, canManage, requireRole, requireExport, managementEvents,
   isUpcoming, isPublished, isBookable, compareEvents, daysUntil,
   visibleBookings, canViewBooking, canCancelBooking, submissionIdentifier,
-  toggleSaved, updateProfile, loginAccount, registerAccount, saveEvent, changeEventStatus, changeRole, setUserStatus, loadServerState, request, logoutAccount, saveOrganization, setOrganizationStatus,
-} from "./api.js?v=179d6bdf46";
+  toggleSaved, updateProfile, loginAccount, registerAccount, saveEvent, changeEventStatus, changeRole, setUserStatus, loadServerState, request, logoutAccount, saveOrganization, setOrganizationStatus, saveAdminSettings,
+} from "./api.js?v=7a10b8b523";
 import { icon, esc } from "./ui.js?v=3f86f75c1f";
 import { csvText, bookingText } from "./exports.js?v=f23361883d";
 import { cleanText, matchesEvent, accountDetails, checkPassword, emailAddress } from "./validation.js?v=cc8bacc99c";
@@ -747,6 +747,7 @@ function initAuth() {
   },login);});
   const register=$('#register-form');
   if(register){
+    if(!state.siteSettings.registrationsOpen){feedback(register,'New registrations are currently closed. Please try again later.');$$('input,select,textarea,button',register).forEach(field=>field.disabled=true);return;}
     const password=$('[name=password]',register),confirm=$('[name=confirm]',register);
     const reveal=()=>{confirm.disabled=!password.value;confirm.closest('label').hidden=!password.value;};password.addEventListener('input',reveal);reveal();
     const accountMode=()=>{const org=$('[name=accountType]:checked',register).value==='organization';$('#organization-fields').hidden=!org;$$('input,select,textarea',$('#organization-fields')).forEach(el=>{el.disabled=!org;el.required=org&&['organizationName','organizationCategory'].includes(el.name);});};
@@ -940,7 +941,17 @@ function initAdmin() {
     $$('[data-org-status]').forEach(button=>button.addEventListener('click',()=>{const o=state.organizations.find(o=>o.id===button.dataset.orgStatus);dialog('Change organization status?','Suspended organizations cannot accept new event reservations.','Confirm',async()=>{await setOrganizationStatus(o.id,o.status==='Active'?'Suspended':'Active');render();});}));
     $$('[data-moderate-event]').forEach(button=>button.addEventListener('click',()=>{const e=getEvent(button.dataset.moderateEvent);dialog(e.status==='Archived'?'Restore event?':'Cancel event?',e.status==='Archived'?'Existing cancellations remain in history.':'All confirmed reservations will be cancelled and inventory released.','Confirm',async()=>{await changeEventStatus(e.id,e.status==='Archived'?'Restore':'Archived');render();});}));
   }
-  $('#user-search').addEventListener('input',render);render();
+  const settings=$('#admin-settings-form');
+  $('[name=registrationsOpen]',settings).checked=state.siteSettings.registrationsOpen;
+  $('[name=notice]',settings).value=state.siteSettings.notice;
+  settings.addEventListener('submit',event=>{event.preventDefault();perform(async()=>{
+    await saveAdminSettings({registrationsOpen:$('[name=registrationsOpen]',settings).checked,notice:$('[name=notice]',settings).value});
+    renderSiteNotice(); renderAudit(); feedback(settings,'Administration settings saved.',true);
+  },settings);});
+  function renderAudit(){
+    $('#admin-audit-rows').innerHTML=state.auditLog.map(a=>`<tr><td>${esc(a.created_at)} UTC</td><td>${esc(a.actor||'System / unknown historical actor')}</td><td>${esc(a.action)}</td></tr>`).join('')||'<tr><td colspan="3">No recorded activity.</td></tr>';
+  }
+  $('#user-search').addEventListener('input',render);render();renderAudit();
 }
 function initHelp(){const form=$('#contact-form');form.addEventListener('submit',e=>{e.preventDefault();perform(async()=>{await request('contact',{email:$('[name=email]',form).value,message:$('[name=message]',form).value});feedback(form,'Your message was accepted for delivery.',true);},form);});if(location.hash){const detail=document.getElementById(location.hash.slice(1));if(detail?.tagName==='DETAILS')detail.open=true;}}
 const init = {
@@ -960,6 +971,11 @@ const init = {
   admin: initAdmin,
   help: initHelp,
 };
+function renderSiteNotice() {
+  let notice=$('#site-notice');
+  if(!notice){notice=document.createElement('p');notice.id='site-notice';notice.className='notice';notice.setAttribute('role','status');$('main')?.prepend(notice);}
+  notice.textContent=state.siteSettings?.notice||'';notice.hidden=!notice.textContent;
+}
 async function start() {
   const main=$('main');main?.setAttribute('aria-busy','true');
   try {
@@ -967,6 +983,7 @@ async function start() {
     const restricted=['reserve','confirmation','my-bookings','profile','dashboard','create-event','attendees','admin'];
     if(!currentUser()&&restricted.includes(page)){location.replace('login.html?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search));return;}
     initShell();
+    renderSiteNotice();
     if(page==='admin'&&currentUser()?.role!=='Admin'){unavailable(main,'Administrator access required.');return;}
     init[page]?.();
     document.body.dataset.serverReady='true';

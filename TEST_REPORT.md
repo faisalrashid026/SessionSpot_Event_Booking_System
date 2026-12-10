@@ -1,4 +1,50 @@
-# SessionSpot V1 Final — Verification report
+# SessionSpot Stage 1 — executed verification
+
+December 10, 2026 · COMP 3540 · Team G13. This section records tests actually executed for Stage 1; the older V1 report below is retained as historical evidence only.
+
+| Check | Passed | Failed | Actual scope |
+| --- | ---: | ---: | --- |
+| Schema, migration and restore assertions | 105 | 0 | Fresh eleven-table schema; populated original V1 ten-table fixture; IDs/creation attributes/FKs; preservation of all original columns/values/constraints; duplicate rejection; repeat migration; restored SQL snapshot; unsupported legacy refusal |
+| Existing backend HTTP acceptance | 39 | 0 | Executed against both fresh and populated migrated databases; registration/login/profile/organizations/events/posters/reservations/cancellations/admin/recovery and final-ticket race |
+| Stage 1 HTTP/SQL acceptance | 26 | 0 | Final migrated instance; settings authorization/persistence/validation/CSRF; registration closure with existing bookings still functional; save/unsave; audit privacy; reset/seed/throttle provenance; actual 429 enforcement |
+| Existing stability/security suite | 21 | 0 | Both fresh and final migrated verification instances; cookies/ownership/concurrent identical booking/cancellation/password changes/private paths and actual isolated database outage/restart |
+| JavaScript regression tests | 67 | 0 | All 65 existing tests plus two server-state reconciliation tests protecting distinct activity rows and logout privacy |
+| PHP syntax | 12 files | 0 | All shipped server, API and PHP setup/migration tools |
+| JavaScript syntax | 9 files | 0 | All production JavaScript modules/scripts |
+| Static frontend audit | 15 pages | 0 | 439 local references, main/skip-link targets, unique IDs and safe sensitive-form fallback |
+| Clean package staging audit | 82 files | 0 | Allowlisted staging includes migration and tests, resolves 449 references, and passes PHP syntax checks |
+| Existing design preservation | 23 files | 0 | Both stylesheets and all 21 assets/fonts/icons/licenses byte-identical to fetched main |
+| Active-app private-file checks | 4 paths | 0 | Actual project backup, database dump, archived source and configuration denied over HTTP; healthy bootstrap also confirmed |
+| Original local database backup restore | 5 tables | 0 | Restored actual pre-stage table/trigger dump into a separate isolated database; every source column/value matches the unchanged original |
+
+Browser checks used the real isolated PHP/MariaDB application: admin sign-in, settings save feedback, notice persistence after reload, closed-registration feedback, restored registration/notice defaults, visible activity, and final activity refresh without repeated/aliased rows. Final browser console capture contained no warnings/errors. These are targeted frontend regressions, not a new all-page responsive/pixel-parity certification. No CSS, Figma asset or design file was changed.
+
+A local no-op mail transport exercised anonymous reset creation provenance. It proves the handler stores NULL creator/`unauthenticated`, not actual email delivery. Outbound relay delivery remains unconfigured and untested. The original unconfigured-mail failure path and private single-use recovery flow also pass.
+
+The local folder originally had the older five-table PHP app and no Git metadata. Its full file tree, SHA-256 manifest and database dump were preserved privately under `.local-backups/`. The fetched repository contains two commits, both authored by the repository owner, and only the main remote branch at inspection. The newer full-stack V1 source at `c1d5f0a79ea276455d4014813171653652d30524` is the synchronized baseline. There were no local Git commits or tracked-change status to lose. Prior implementation/design reports were inspected from the retained Git history. The newer runtime covers the earlier account/event/reservation functions; the original files and database remain recoverable. No unrelated XAMPP project or system tables were changed.
+
+The active local app runs on its own `sessionspot_stage1` database; fixtures stay in the independent `/private/tmp/ss-stage1-verify` instance. The existing `sessionspot` five-table database was not migrated, reset or replaced. The V1 migration deliberately refuses that incompatible model; transferring those legacy records is a separate conversion, not a silent schema import. Its recoverability was tested as described above.
+
+Reproduce from a fresh disposable extraction configured with `scripts/start_local.py --port 8081 --database sessionspot_verify_stage1 --base-path /SessionSpot`:
+
+```sh
+export SESSIONSPOT_APP_ROOT="$PWD"
+export SESSIONSPOT_TEST_URL="http://localhost:8081/SessionSpot"
+python3 tests/backend_api.py
+python3 tests/stage1_api.py
+python3 tests/stage1_database.py
+python3 tests/stability_v1.py
+node --test tests/*.test.mjs
+python3 tests/static_audit.py
+```
+
+The migrated-database backend/Stage 1 run additionally pointed only the disposable test app at the populated V1 fixture after migration; its original fresh configuration was retained privately. Generated reports/configuration, backups, credentials and raw private records are ignored and excluded from publication. The migration fixture contains only artificial records created by the test, never copied user data. Package allowlisting includes the migration tool and reproducible tests, and excludes private configuration/backups.
+
+Publication uses `completion/stage1-database-requirements`, preserving main as the submitted baseline because post-deadline main changes were not authorized. History is neither rewritten nor backdated. No Moodle submission or unrelated feature development is included.
+
+---
+
+# Historical V1 verification report (before Stage 1)
 
 COMP 3540 · Team G13. This finalization preserves the working PHP/MySQL application, consolidates documentation and verifies a clean, independently configured release. It does not count historical results as freshly executed tests.
 

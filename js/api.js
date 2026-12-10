@@ -12,7 +12,7 @@ export async function request(action,body) {
   if(!response.ok||!payload.ok)throw Error(payload.error||'The request failed. Nothing was confirmed.');
   if(payload.csrf)csrfToken=payload.csrf;return payload.result;
 }
-export async function loadServerState(){const next=await request('bootstrap');for(const [key,value] of Object.entries(next)){if(Array.isArray(value)&&Array.isArray(state[key])){const old=new Map(state[key].filter(v=>v&&typeof v==='object').map(v=>[v.id,v]));state[key]=value.map(v=>{if(v&&typeof v==='object'&&old.has(v.id)){Object.assign(old.get(v.id),v);return old.get(v.id);}return v;});}else state[key]=value;}return state;}
+export async function loadServerState(){const next=await request('bootstrap');for(const [key,value] of Object.entries(next)){if(Array.isArray(value)&&Array.isArray(state[key])){const old=new Map(state[key].filter(v=>v&&typeof v==='object'&&v.id!==undefined).map(v=>[v.id,v]));state[key]=value.map(v=>{if(v&&typeof v==='object'&&v.id!==undefined&&old.has(v.id)){Object.assign(old.get(v.id),v);return old.get(v.id);}return v;});}else state[key]=value;}return state;}
 async function mutate(action,body){const result=await request(action,body);try{await loadServerState();}catch{throw Error('The operation was saved, but updated data could not be loaded. Reload to verify its status.');}return result;}
 export const currentUser=()=>state.users.find(u=>u.id===state.currentUserId&&u.active);
 export function requireRole(roles){const u=currentUser();if(!u)throw Error('Please sign in to continue.');if(roles.includes('Admin')&&!roles.includes('Organizer')&&!roles.includes('User')&&u.role!=='Admin')throw Error('Administrator access required.');return u;}
@@ -47,3 +47,5 @@ export const changeRole=(id,role)=>mutate('admin-user',{id,role});
 export const setUserStatus=(id,status)=>mutate('admin-user',{id,status});
 export const saveOrganization=details=>mutate('organization',details);
 export const setOrganizationStatus=(id,status)=>mutate('admin-organization',{id,status});
+
+export const saveAdminSettings=details=>mutate('admin-settings',details);

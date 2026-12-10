@@ -10,6 +10,7 @@ function organization_fields(array $d): array {
 }
 function register_account(array $d): array {
     rate_limit('registration',30);
+    if (!site_settings()['registrationsOpen']) fail('New registrations are currently closed. Please try again later.',403);
     $name=text($d['name']??null,2,80,'full name'); $email=email($d['email']??null); $pass=password($d['password']??null);
     if (!hash_equals($pass,(string)($d['confirm']??''))) fail('Passwords do not match.');
     if (($d['terms']??false)!==true) fail('Please agree to the terms and privacy policy.');
@@ -20,8 +21,8 @@ function register_account(array $d): array {
     $id=uid(); $hash=password_hash($pass,PASSWORD_DEFAULT);
     transaction(function() use ($id,$name,$email,$hash,$intent,$org) {
         if (row('SELECT id FROM users WHERE email=?',[$email])) fail('That email is already registered. Sign in instead.',409);
-        query('INSERT INTO users (id,name,email,password_hash,intent) VALUES (?,?,?,?,?)',[$id,$name,$email,$hash,$intent]);
-        if($org) query('INSERT INTO organizations (id,owner_id,name,category,website,description) VALUES (?,?,?,?,?,?)',[uid(),$id,...$org]);
+        query('INSERT INTO users (id,name,email,password_hash,intent,created_by,creation_source) VALUES (?,?,?,?,?,?,?)',[$id,$name,$email,$hash,$intent,$id,'self_registration']);
+        if($org) query('INSERT INTO organizations (id,owner_id,name,category,website,description,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?)',[uid(),$id,...$org,$id,'self_registration']);
     });
     // Registration persists an account; sign-in still verifies the actual password.
     return ['id'=>$id,'email'=>$email];
@@ -58,7 +59,7 @@ function save_organization(array $d): string {
         $org=row('SELECT * FROM organizations WHERE id=?',[$id]);
         if(!$org || ($org['owner_id']!==$u['id'] && $u['role']!=='Admin')) fail('You cannot edit this organization.',403);
         query('UPDATE organizations SET name=?,category=?,website=?,description=? WHERE id=?',[...$fields,$id]);
-    } else { $id=uid();query('INSERT INTO organizations (id,owner_id,name,category,website,description) VALUES (?,?,?,?,?,?)',[$id,$u['id'],...$fields]); }
+    } else { $id=uid();query('INSERT INTO organizations (id,owner_id,name,category,website,description,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?)',[$id,$u['id'],...$fields,$u['id'],'authenticated']); }
     audit('organization.save',$id); return $id;
 }
 function request_reset(array $d): array {
@@ -68,7 +69,7 @@ function request_reset(array $d): array {
     if($u) {
         $token=bin2hex(random_bytes(32)); $hash=hash('sha256',$token);
         query('DELETE FROM password_resets WHERE user_id=?',[$u['id']]);
-        query('INSERT INTO password_resets (token_hash,user_id,expires_at) VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE))',[$hash,$u['id']]);
+        query('INSERT INTO password_resets (id,token_hash,user_id,expires_at,created_by,creation_source) VALUES (?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),?,?)',[uid(),$hash,$u['id'],actor(false)['id']??null,actor(false)?'authenticated':'unauthenticated']);
         $url=rtrim($c['base_url'],'/').'/reset-password.html#token='.$token;
         if(!mail($u['email'],'Reset your SessionSpot password',"Use this single-use link within 30 minutes:\n".$url,"From: ".$c['mail_from'])) {
             query('DELETE FROM password_resets WHERE token_hash=?',[$hash]); fail('Email delivery failed. Contact the site administrator for recovery.',503);

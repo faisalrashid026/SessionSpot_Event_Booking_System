@@ -76,10 +76,10 @@ function save_event(array $d): string {
             }
             $eventId=$id?:uid();
             if($existing)query('UPDATE events SET organization_id=?,title=?,description=?,category=?,venue=?,location=?,event_date=?,start_time=?,end_time=?,starts_at=?,ends_at=?,status=?,poster_file=?,poster_mime=? WHERE id=?',[$org,$title,$description,$category,$venue,$location,...$schedule,$status,$posterFile,$posterMime,$eventId]);
-            else query('INSERT INTO events (id,owner_id,organization_id,title,description,category,venue,location,event_date,start_time,end_time,starts_at,ends_at,status,poster_file,poster_mime) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[$eventId,$u['id'],$org,$title,$description,$category,$venue,$location,...$schedule,$status,$posterFile,$posterMime]);
+            else query('INSERT INTO events (id,owner_id,organization_id,title,description,category,venue,location,event_date,start_time,end_time,starts_at,ends_at,status,poster_file,poster_mime,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[$eventId,$u['id'],$org,$title,$description,$category,$venue,$location,...$schedule,$status,$posterFile,$posterMime,creation_actor($u),creation_source()]);
             foreach($tickets as [$ticketId,$key,$name,$desc,$price,$capacity]) {
                 if(isset($old[$key]))query('UPDATE ticket_types SET name=?,description=?,price_cents=?,capacity=? WHERE id=?',[$name,$desc,$price,$capacity,$ticketId]);
-                else query('INSERT INTO ticket_types (id,event_id,client_key,name,description,price_cents,capacity) VALUES (?,?,?,?,?,?,?)',[$ticketId,$eventId,$key,$name,$desc,$price,$capacity]);
+                else query('INSERT INTO ticket_types (id,event_id,client_key,name,description,price_cents,capacity,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?,?)',[$ticketId,$eventId,$key,$name,$desc,$price,$capacity,creation_actor($u),creation_source()]);
             }
             audit('event.save',$eventId);return $eventId;
         });

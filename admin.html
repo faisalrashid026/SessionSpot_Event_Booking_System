@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/figma.css?v=b4d6a79280" />
     <script defer src="js/form-guard.js?v=54ca397aae"></script>
-    <script type="module" src="js/app.js?v=defcacf091"></script>
+    <script type="module" src="js/app.js?v=686276f89e"></script>
   </head>
   <body data-figma-node="extension" data-page="admin">
     <a class="skip" href="#main">Skip to main content</a>
@@ -217,6 +217,22 @@
           Administrative actions require server-authorized access and are recorded in the audit log.
         </div>
         <div class="metrics" id="admin-metrics"></div>
+        <section class="card card-pad">
+          <h2>Site settings</h2>
+          <form id="admin-settings-form" class="stack" method="dialog" data-demo-form>
+            <label class="check"><input type="checkbox" name="registrationsOpen"> Allow new account registrations</label>
+            <label class="field">Public site notice (optional)<textarea name="notice" maxlength="500" rows="3"></textarea></label>
+            <p class="small muted">The notice appears throughout SessionSpot. Existing accounts can still sign in when registration is closed.</p>
+            <button class="btn" type="submit">Save settings</button>
+            <p class="feedback" role="alert" data-feedback></p>
+          </form>
+        </section>
+        <section class="card card-pad">
+          <h2>Recent administration and account activity</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Recent activity">
+            <table><thead><tr><th scope="col">Recorded at</th><th scope="col">Created by</th><th scope="col">Action</th></tr></thead><tbody id="admin-audit-rows"></tbody></table>
+          </div>
+        </section>
         <section class="card manage-card">
           <div class="table-toolbar">
             <h2>Users & roles</h2>

@@ -18,7 +18,7 @@ try {
     $email=email($d['email']??null);
     if($command==='create-admin'){
         $name=text($d['name']??null,2,80,'name');$password=password($d['password']??null);
-        query("INSERT INTO users (id,name,email,password_hash,role) VALUES (?,?,?,?,'Admin')",[uid(),$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
+        query("INSERT INTO users (id,name,email,password_hash,role,creation_source) VALUES (?,?,?,?,'Admin','system')",[uid(),$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
         echo "Administrator created. No credentials are printed or stored outside the password hash.\n";
     }elseif($command==='reset-password'){
         $password=password($d['password']??null);$u=row("SELECT id FROM users WHERE email=? AND status='Active'",[$email]);if(!$u)throw new RuntimeException('Active user not found.');
@@ -26,7 +26,7 @@ try {
         echo "Password changed; all existing sessions revoked. Deliver the new password privately.\n";
     }elseif($command==='issue-reset'){
         $u=row("SELECT id FROM users WHERE email=? AND status='Active'",[$email]);if(!$u)throw new RuntimeException('Active user not found.');
-        $token=bin2hex(random_bytes(32));query('INSERT INTO password_resets (token_hash,user_id,expires_at) VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE))',[hash('sha256',$token),$u['id']]);
+        $token=bin2hex(random_bytes(32));query('INSERT INTO password_resets (id,token_hash,user_id,expires_at,creation_source) VALUES (?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),?)',[uid(),hash('sha256',$token),$u['id'],'system']);
         // Local operator only: never served through the web. Do not log/share publicly.
         echo rtrim(config()['base_url'],'/').'/reset-password.html#token='.$token."\n";
     }else throw new RuntimeException('Use create-admin, reset-password or issue-reset.');

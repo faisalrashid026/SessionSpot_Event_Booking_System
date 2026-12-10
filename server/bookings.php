@@ -26,10 +26,10 @@ function reserve_tickets(array $d): string {
             $total+=(int)$t['price_cents']*$qty;
         }
         $id=uid();$reference='SS-'.strtoupper(bin2hex(random_bytes(8)));
-        query('INSERT INTO bookings (id,reference,user_id,event_id,attendee_name,attendee_email,payment_status,total_cents,idempotency_key,request_hash) VALUES (?,?,?,?,?,?,?,?,?,?)',[$id,$reference,$u['id'],$eventId,$name,$email,$total?'DueAtVenue':'Free',$total,$key,$hash]);
+        query('INSERT INTO bookings (id,reference,user_id,event_id,attendee_name,attendee_email,payment_status,total_cents,idempotency_key,request_hash,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$reference,$u['id'],$eventId,$name,$email,$total?'DueAtVenue':'Free',$total,$key,$hash,$u['id'],'authenticated']);
         foreach($clean as $ticketKey=>$qty) {
             $t=$byKey[$ticketKey];
-            query('INSERT INTO booking_items (booking_id,ticket_type_id,quantity,unit_price_cents,ticket_name) VALUES (?,?,?,?,?)',[$id,$t['id'],$qty,$t['price_cents'],$t['name']]);
+            query('INSERT INTO booking_items (id,booking_id,ticket_type_id,quantity,unit_price_cents,ticket_name,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?)',[uid(),$id,$t['id'],$qty,$t['price_cents'],$t['name'],$u['id'],'authenticated']);
             query('UPDATE ticket_types SET sold=sold+? WHERE id=?',[$qty,$t['id']]);
         }
         audit('booking.create',$id);return $reference;

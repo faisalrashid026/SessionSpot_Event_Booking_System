@@ -59,7 +59,9 @@ function transaction(callable $work): mixed {
     try { $result=$work(); db()->commit(); return $result; }
     catch (Throwable $e) { if(db()->inTransaction()) db()->rollBack(); throw $e; }
 }
-function audit(string $action, ?string $target=null): void { query('INSERT INTO audit_log (actor_id,action,target_id) VALUES (?,?,?)',[$_SESSION['user_id']??null,$action,$target]); }
+function creation_actor(array $user): ?string { return PHP_SAPI==='cli'?null:$user['id']; }
+function creation_source(): string { return PHP_SAPI==='cli'?'system':'authenticated'; }
+function audit(string $action, ?string $target=null): void { $id=PHP_SAPI==='cli'?null:($_SESSION['user_id']??null); query('INSERT INTO audit_log (actor_id,action,target_id,created_by,creation_source) VALUES (?,?,?,?,?)',[$id,$action,$target,$id,$id?'authenticated':'system']); }
 function start_session(): void {
     if (session_status()===PHP_SESSION_ACTIVE) return;
     ini_set('session.use_strict_mode','1'); ini_set('session.use_only_cookies','1');
@@ -92,7 +94,7 @@ function csrf(): void {
 }
 function rate_limit(string $scope, int $max=30, int $seconds=900): void {
     $bucket=hash('sha256',($_SERVER['REMOTE_ADDR']??'cli').'|'.$scope);
-    query('INSERT INTO rate_limits (bucket,attempts,resets_at) VALUES (?,1,DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? SECOND)) ON DUPLICATE KEY UPDATE attempts=IF(resets_at<UTC_TIMESTAMP(),1,attempts+1), resets_at=IF(resets_at<UTC_TIMESTAMP(),VALUES(resets_at),resets_at)',[$bucket,$seconds]);
+    query('INSERT INTO rate_limits (id,bucket,attempts,resets_at,creation_source) VALUES (?,?,1,DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? SECOND),\'system\') ON DUPLICATE KEY UPDATE attempts=IF(resets_at<UTC_TIMESTAMP(),1,attempts+1), resets_at=IF(resets_at<UTC_TIMESTAMP(),VALUES(resets_at),resets_at)',[uid(),$bucket,$seconds]);
     if ((int)row('SELECT attempts FROM rate_limits WHERE bucket=?',[$bucket])['attempts']>$max) fail('Too many attempts. Please try again later.',429);
 }
 function public_user(array $u): array { return ['id'=>$u['id'],'name'=>$u['name'],'email'=>$u['email'],'role'=>$u['role'],'intent'=>$u['intent'],'active'=>$u['status']==='Active','status'=>$u['status']]; }
@@ -109,3 +111,5 @@ function is_public(array $event): bool {
 function can_view_event(array $event, ?array $u): bool {
     return is_public($event) || $u && (manages($event,$u) || row('SELECT id FROM bookings WHERE event_id=? AND user_id=?',[$event['id'],$u['id']]));
 }
+
+require_once __DIR__.'/settings.php';

@@ -49,3 +49,7 @@ cache/
 tmp/
 .DS_Store
 .vscode/
+
+# Private pre-synchronization recovery copy
+.local-backups/
+!tests/fixtures/v1-schema.sql

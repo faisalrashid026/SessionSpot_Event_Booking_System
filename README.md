@@ -1,6 +1,12 @@
-# SessionSpot V1 — COMP 3540 Part 2
+# SessionSpot — COMP 3540 Stage 1 completion
 
 Team G13 · Advanced Web Design and Programming. SessionSpot is a real PHP/MySQL event-registration and ticket-reservation application, with 15 HTML5 pages, reusable CSS and vanilla JavaScript/Fetch. It is not a static frontend or browser-local account simulation.
+
+## Stage 1 database completion
+
+All eleven tables have a unique `id`, UTC `created_at`, nullable user foreign key `created_by`, and explicit `creation_source`. Administration now persists registration availability and a public site notice, and displays recent activity. Unknown historical creators are not attributed to current owners; system and unauthenticated records have documented provenance. See [DATABASE_SETUP.md](DATABASE_SETUP.md) for the full workflow mapping and safe V1 migration, and [TEST_REPORT.md](TEST_REPORT.md) for newly executed results.
+
+The older five-table PHP application found in the local folder was preserved privately before synchronizing the newer GitHub V1 implementation and its complete history. Its `sessionspot` database remains unchanged. The current local app uses its own isolated `sessionspot_stage1` database at `http://localhost:8080/Faisal/SessionSpot_Project/index.html`; that fresh database is empty until accounts/events are created. Tests use a separate verification instance. Private backups, configuration and test identities are excluded from Git.
 
 ## Features and accounts
 
@@ -48,7 +54,7 @@ A fresh database is empty. Register your own account and create an event. Option
 - `server/`: shared PDO, validation, authentication/authorization and domain helpers; local config excluded from Git/releases.
 - `js/`: production controllers, API adapter, formatting/validation and UI helpers. PHP/MySQL is the source of truth; no offline identity/booking fallback exists.
 - `css/`, `assets/`: approved design styles, local Inter font/license, SVGs and icons.
-- `schema.sql`: ten InnoDB tables, keys/indexes, unique email/reference/idempotency constraints; no accounts or bookings seeded.
+- `schema.sql`: ten functional InnoDB tables plus the rate-limiting security table, keys/indexes, unique email/reference/idempotency constraints; no accounts or bookings seeded.
 - `storage/posters/`: protected writable image storage; private uploaded files are not shipped.
 - `scripts/`: XAMPP startup, private admin/recovery, optional sample seeding and allowlisted final-release creation.
 - `tests/`: maintained verification tools. The development checkout also retains historical local-state fixtures under protected tests, never as application JavaScript or in this release.
@@ -60,4 +66,4 @@ A fresh database is empty. Register your own account and create an event. Option
 
 Outbound password-reset/support mail needs a configured, tested relay. Unavailable delivery reports a genuine error; private CLI recovery is available. No institutional SSO, insecure remember-me or online gateway is offered. Use HTTPS, backups and operational monitoring before public deployment. Future work may include verified organizations, team invitations, integrated payments and mail-provider integration.
 
-See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. No Git history is rewritten and no commit, GitHub push or Moodle submission is performed automatically.
+See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 changes are published separately on `completion/stage1-database-requirements`. No Git history is rewritten or backdated and no Moodle submission is performed.

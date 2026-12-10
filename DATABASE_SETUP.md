@@ -7,7 +7,7 @@ PHP 8+ with PDO MySQL, Fileinfo, GD, Mbstring, JSON and sessions; MySQL/MariaDB 
 ## Standard XAMPP installation
 
 1. Extract into your htdocs folder, for example `htdocs/SessionSpot`. Start Apache and MySQL using the XAMPP manager.
-2. Create a **new dedicated database** (for example `sessionspot_instructor`) using phpMyAdmin or the MySQL CLI. Do not reuse/reset an unrelated database. Import `schema.sql`; it creates ten InnoDB tables and contains no users, passwords, bookings or fixture data.
+2. Create a **new dedicated database** (for example `sessionspot_instructor`) using phpMyAdmin or the MySQL CLI. Do not reuse/reset an unrelated database. Import `schema.sql`; it creates eleven InnoDB tables (ten functional plus rate-limiting security) and contains no users, passwords, bookings or fixture data.
 3. Create a unique application database user with SELECT, INSERT, UPDATE and DELETE on only that database. Use a new random password; do not configure the web application as database root.
 4. Copy `server/config.example.php` to `server/config.local.php`. Set the DSN (host/port/database or private Unix socket), limited database username/password and exact base URL. A standard local folder might use `http://localhost/SessionSpot`; include a nonstandard Apache port when necessary. Do not copy the developer's local credentials.
 5. Make the local configuration readable only by its owner/Apache group as required. Make `storage/posters/` writable by Apache, without world-writable permissions. On standard Mac XAMPP the web user is normally `daemon`; the optional isolated launcher runs as the current user.
@@ -76,3 +76,54 @@ Outbound mail is unconfigured by default. Configure/test PHP `mail()` or its rel
 - Poster failure: check GD/Fileinfo, the 1 MB/20-million-pixel limits and Apache's write permission on protected storage.
 
 Use HTTPS outside loopback development. Session cookies are HttpOnly/SameSite; secure-cookie behavior follows HTTPS. Accounts are checked against database status/version and sessions expire/regenerate. Production operations still require backups, monitoring and proper host permissions; local acceptance tests are not a production penetration-test certification.
+
+
+## Part 3 tables and frontend workflows
+
+Every table has a unique `id` primary key, a non-null UTC `created_at`, a nullable `created_by` foreign key to `users.id`, and a non-null `creation_source`. Existing user/event/booking IDs and dates are preserved. The existing numeric `audit_log.id` remains numeric; other IDs use CHAR(32). The original compound identities remain UNIQUE constraints when a new standalone ID replaces a compound primary key. Token hashes and rate-limit bucket hashes remain UNIQUE.
+
+| Functional table | Actual frontend workflow |
+| --- | --- |
+| users | Registration, login, profile, administrator account controls |
+| organizations | Organization signup/profile editing and administrator moderation |
+| events | Discovery, event detail, creation/editor, publication and moderation |
+| ticket_types | Event ticket editor, quantity choices and live server-confirmed availability |
+| bookings | Reservation, confirmation, My Bookings and cancellation |
+| booking_items | Multiple ticket categories, confirmation snapshots, totals and restored quantities |
+| password_resets | Forgot/reset password forms; token validation, expiry and one-time use; hashes never exposed |
+| saved_events | Heart/save action and Saved events view, scoped to the signed-in user |
+| audit_log | Recent activity on the authorized admin page; only ID, time, actor display name and action returned |
+| admin_settings | Admin Site settings form persists registration availability and optional public notice |
+
+The eleventh physical table, `rate_limits`, is additional security infrastructure for registration, login, recovery and support forms. It drives real HTTP 429 feedback. Bucket hashes, attempt details and deadlines are never returned to the browser. Keeping it preserves security instead of removing a table to reach an arbitrary count.
+
+Settings are allowlisted: `registrations_open` (1/0) and `site_notice` (plain text, at most 500 characters). Default rows are system-created. Admin edits preserve original creation provenance and record `updated_by`/`updated_at`, plus an audit entry, in one transaction. Registration closure is enforced server-side; existing sign-in, reservations and cancellations continue. Secrets and mail configuration stay in the private PHP config. Notice rendering uses text content, never HTML.
+
+Creation provenance:
+
+- `authenticated`: `created_by` is the validated session actor; editing someone else's event as admin records that admin for newly added ticket categories.
+- `self_registration`: the newly created user is the creator of their own account/initial organization. A user self-reference is intentional; this does not claim a pre-existing authenticated session.
+- `system`: `created_by` is NULL for private CLI provisioning/recovery, operator-created sample events/tickets, initial settings and security-generated throttle buckets. Event ownership is separate from the operator who ran a seed.
+- `unauthenticated`: `created_by` is NULL for anonymous web reset requests. The account being recovered is the reset subject, not a proven requester.
+- `legacy_unknown`: migration preserves records without inventing creators. Existing timestamps remain exact. For tables that never stored a creation date, `created_at` records when creation provenance was initialized by the migration; the original historical date remains unknown. It must not be presented as a recovered historical date.
+
+Creation metadata is written by the server and is not accepted from API payloads. Created-by foreign keys intentionally restrict deletion of attributed users; existing account suspension remains the supported administration workflow.
+
+## Safe migration of an existing V1 database
+
+`schema.sql` is for fresh databases; importing it over an existing database is not a migration. The Stage 1 migrator supports the GitHub V1 ten-table CHAR(32)-ID schema, and its already migrated eleven-table form. The older local five-table/integer-ID schema is deliberately refused without changes. Keep that database and backup; converting its different account, ticket and event models requires a separate reviewed conversion. Stage 1 does not silently reinterpret or replace those records.
+
+1. Stop application writes and keep the application offline until migration succeeds. MySQL DDL commits implicitly; there is no claim of an atomic rollback across ALTER TABLE statements.
+2. Keep the project backup. Create a **private**, owner-readable configuration file with the same database DSN and a trusted migration credential with SELECT, CREATE, ALTER, INSERT, UPDATE and REFERENCES permissions on only the target database. The ordinary web account should retain only its existing data permissions.
+3. Run a read-only preflight, then apply:
+
+   ```sh
+   /Applications/XAMPP/xamppfiles/bin/php scripts/migrate_stage1.php --config=/private/path/migration-config.php
+   /Applications/XAMPP/xamppfiles/bin/php scripts/migrate_stage1.php --config=/private/path/migration-config.php --apply
+   ```
+
+4. Before any DDL, apply creates a consistent SQL table/data snapshot in `.local/migration-backups/`, protected from HTTP and mode 0600. It uses PDO rather than changing XAMPP's shared MariaDB metadata. Retain it privately. Restore into an **empty dedicated database**, never by overwriting a live database.
+5. The migrator takes a database-scoped advisory lock, preserves all existing values and foreign keys, fills new standalone IDs, retains original uniqueness, adds creation metadata and installs default settings without replacing existing setting values. Steps are resumable; rerunning after a completed migration preserves IDs/dates/settings. If interrupted, keep the site offline, retain the backup and resolve the reported failure before rerunning. The advisory lock serializes migrations, not ordinary application traffic.
+6. Deploy the matching PHP/JavaScript, restore the normal limited web configuration, and verify bootstrap, sign-in, settings, event editing and reservation/cancellation before reopening writes.
+
+The local pre-synchronization recovery copy is `.local-backups/project-before-stage1.tar.gz`, with the SessionSpot-only table/trigger dump in `.local-backups/sessionspot-before-stage1.sql`. Both are private/ignored and blocked by Apache. The shared XAMPP routines metadata has a pre-existing MariaDB version mismatch; the table/trigger dump succeeded without `--routines`. No system-table upgrade or unrelated database change was made.
