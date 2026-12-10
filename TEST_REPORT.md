@@ -1,3 +1,77 @@
+# SessionSpot Stage 2 — executed backend verification
+
+December 10, 2026 · COMP 3540 · Team G13. Stage 2 starts from the exact verified Stage 1 commit `9cb1546e68c5a156af34564292d9e8b384d9b10d`. The cumulative branch is `completion/stage2-backend`; main remains the submitted baseline. The Stage 1 development database was privately snapshotted before edits and was not used for fixtures. Tests use the fresh `/private/tmp/ss-stage2-verify` instance, `sessionspot_verify_stage2`, on loopback port 8082.
+
+## Transactions and concurrency
+
+| Executed check | Passed | Failed |
+| --- | ---: | ---: |
+| Existing HTTP backend acceptance | 39 | 0 |
+| Stage 2 inventory/recovery HTTP and SQL checks | 33 | 0 |
+| Live transaction isolation/deadlock/timeout checks | 10 | 0 |
+| Administrator revocation race and last-admin checks | 5 | 0 |
+| Existing stability/security/outage-restart suite | 21 | 0 |
+| Stage 1 settings/provenance/security regression suite | 26 | 0 |
+| Existing JavaScript regression suite | 67 | 0 |
+| Static frontend audit | 15 pages / 439 references | 0 |
+
+The transaction suite reads `information_schema.INNODB_TRX` through a test-only observer and sees the application's live transaction isolation as **SERIALIZABLE**. It verifies the three-second InnoDB row-lock and five-second metadata-lock settings. Two separate PHP/PDO processes deliberately acquire two disposable fixture rows in opposite orders, causing a real deadlock. Both logical operations finish through bounded retries and each update is applied once. A separately held row forces actual lock-wait exhaustion: exactly three attempts, safe 503, unchanged data and no open transaction. A non-transient exception rolls back once, and an ambiguous connection failure is classified as non-retriable. The PDO connection timeout is configured as five seconds.
+
+The HTTP last-ticket test authenticates two different accounts with separate cookie jars. A separate SQL connection holds their event row until **two InnoDB lock waits** prove that the requests overlap. Releasing it yields **one HTTP 200, one HTTP 409, one confirmed booking, one item and sold=1**. Independent sessions for the same user replay one request identifier and receive one reference/allocation. Concurrent cancellations return true/false and release stock once. A changed payload cannot reuse a cancelled request key.
+
+Test-only triggers in the isolated database cause an item INSERT failure after earlier work, and force a zero-row conditional stock UPDATE after validation. Neither returns false success: stock, booking, all items and audit roll back together. A deliberately inconsistent cancellation quantity is rejected and earlier decrements roll back; the disposable fixture is repaired afterward. A capacity reduction races a reservation and always preserves `sold <= capacity`. The final SQL reconciliation finds zero differences between ticket sold counts and confirmed booking-item quantities. Ticket name/price edits preserve historical snapshots/totals.
+
+Critical inventory writes lock event → ticket IDs ascending → booking IDs (ascending for bulk cancellation). Conditional stock increment/decrement and capacity guards verify affected rows. Reservation/cancellation/event-status callbacks contain only transactional SQL and may retry 1205/1213/40001 at most three times. The event editor writes poster files and therefore is not automatically replayed; rollback and new-file cleanup remain. Email/session effects and ambiguous connection failures are not retried.
+
+The administrator race test queues a role revocation before an already-authorized request attempts to restore its own Admin role. Authorization is rechecked after obtaining the administrator-set lock: revocation succeeds, the stale request gets 401, one active administrator remains, self-suspension/demotion is rejected and the revoked session cannot change site settings. Existing fixture administrator roles/statuses are restored in a finally block. No role fixture operations touch the development database.
+
+## Password recovery
+
+No email relay or paid service is used. The existing restricted CLI `scripts/manage.php issue-reset` issues a real 30-minute reset link for an active account; it now revokes previous unused links through the shared recovery service. Tests confirm hash-only storage/system provenance, expired and malformed/unknown token rejection, replaced-link rejection, CSRF enforcement, single use, revocation of two prior sessions, rejection of the old password and successful normal login with the recovered password. An authenticated password change also invalidates outstanding recovery links. Idle and absolute session expiry are exercised with disposable session files. The existing reset webpage returns its real form, and its unchanged controller submits fragment tokens through the reset API; reset consumption is tested by HTTP. No public endpoint returns a token, and recovery consumption adds its own throttle.
+
+Instructor steps (with the app running):
+
+```sh
+cd /Applications/XAMPP/xamppfiles/htdocs/Faisal/SessionSpot_Project
+/Applications/XAMPP/xamppfiles/bin/php scripts/manage.php issue-reset
+```
+
+Enter an existing active account email, privately open the printed `reset-password.html#token=...` link, enter/confirm the new password on that page and sign in normally. No database admin edits, default password or external email setup are needed. See DATABASE_SETUP.md for restrictions. Browser password-form submission was not automated in this pass; the actual CLI issuance, webpage load, CSRF-protected HTTP reset and subsequent login are tested.
+
+## Remaining workflows and preservation
+
+The existing backend/stability/Stage 1 suites verify individual/organization signup, no public role escalation, actual password hashes, login/logout, cookies and session invalidation, profiles and organization ownership, draft privacy/publication, decoded poster upload/delivery and SVG rejection, personal/organization events, reservation/history/cancellation, unauthorized event/booking denial, admin moderation, persistent settings with real registration-closure effects, restricted audit data, CSRF, cross-site origin protection, throttling and private paths. Native prepared statements remain enabled. The stability suite stops and restarts only the verification database and checks genuine 503 plus retained data.
+
+Targeted browser checks additionally verified authenticated search (0 matches then 5 matching event cards), a persisted saved event (Saved events shows 1), Calendar navigation, and an authorized attendee view showing one real booking/ticket. Browser CSV download capture was interrupted by loss of the test tab; OS/in-app-browser file delivery is **NOT VERIFIED**. Existing CSV escaping/formula-neutralization and confirmation-content tests pass, and the unchanged export handler uses the authorized attendee data. This interruption is not represented as a successful delivered download.
+
+Both stylesheets, all 21 asset/font/icon/license files, all nine production JavaScript files and all 15 HTML pages are unchanged from Stage 1. No Figma redesign, schema migration, legacy-data conversion, online payment or demonstration dataset is added. Automated fixture events/accounts stay in the guarded disposable instance. Outbound email delivery, external HTTPS deployment and a new full responsive/pixel/browser-engine certification are outside this stage.
+
+## Reproduction and test notes
+
+Create a fresh isolated extraction, then:
+
+```sh
+python3 scripts/start_local.py --port 8082 --database sessionspot_verify_stage2 --base-path /SessionSpot
+export SESSIONSPOT_APP_ROOT="$PWD"
+export SESSIONSPOT_TEST_URL="http://localhost:8082/SessionSpot"
+python3 tests/backend_api.py
+php tests/stage2_transactions.php
+python3 tests/stage2_api.py
+python3 tests/stage2_admin.py
+python3 tests/stage1_api.py
+python3 tests/stability_v1.py
+node --test tests/*.test.mjs
+python3 tests/static_audit.py
+```
+
+Use the XAMPP PHP binary where `php` is not on PATH. Run database-mutating suites sequentially. The new transaction tests refuse a missing or mismatched isolated configuration and use a root observer only on that private test socket. Temporary failure triggers are removed; all administrator role/status fixtures are restored. Raw reports, sessions, tokens, credentials, backups and test databases remain private/ignored. Package allowlisting includes the new regression tools.
+
+Initial test-harness runs exposed a compound-trigger delimiter error and a race barrier that exceeded the deliberately short lock timeout. Those harness issues were corrected before the final successful runs above. No failed or interrupted run is counted as passing. Stage 1's unchanged schema migration suite was not rerun unnecessarily; its earlier evidence is retained below.
+
+The actual development app remains at `http://localhost:8080/Faisal/SessionSpot_Project/index.html`, with its existing database and Stage 1 settings/provenance intact. History is not rewritten or backdated. No Moodle submission is performed.
+
+---
+
 # SessionSpot Stage 1 — executed verification
 
 December 10, 2026 · COMP 3540 · Team G13. This section records tests actually executed for Stage 1; the older V1 report below is retained as historical evidence only.

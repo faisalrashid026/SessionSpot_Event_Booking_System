@@ -1,6 +1,12 @@
-# SessionSpot — COMP 3540 Stage 1 completion
+# SessionSpot — COMP 3540 Stage 2 backend completion
 
 Team G13 · Advanced Web Design and Programming. SessionSpot is a real PHP/MySQL event-registration and ticket-reservation application, with 15 HTML5 pages, reusable CSS and vanilla JavaScript/Fetch. It is not a static frontend or browser-local account simulation.
+
+## Stage 2 transactions and local recovery
+
+Critical reservation, cancellation and event inventory operations explicitly use SERIALIZABLE transactions and a shared event → sorted ticket IDs → booking lock order. Stock updates enforce their capacity/quantity predicates and verify affected rows. SQL-only operations retry transient deadlocks/lock waits at most three times; poster writes and ambiguous connection failures are never automatically replayed. Booking history, booked prices and Stage 1 provenance/settings remain intact.
+
+No paid/external email setup is needed for local recovery: run `php scripts/manage.php issue-reset` with the installed XAMPP PHP, enter an existing active account email, and privately open the printed 30-minute link in the existing reset webpage. New links replace older unused links. Successful recovery revokes existing sessions and old credentials. This command is restricted to the trusted local terminal; public API responses never return reset tokens. See DATABASE_SETUP.md for the exact instructor steps and TEST_REPORT.md for executed tests.
 
 ## Stage 1 database completion
 
@@ -66,4 +72,4 @@ A fresh database is empty. Register your own account and create an event. Option
 
 Outbound password-reset/support mail needs a configured, tested relay. Unavailable delivery reports a genuine error; private CLI recovery is available. No institutional SSO, insecure remember-me or online gateway is offered. Use HTTPS, backups and operational monitoring before public deployment. Future work may include verified organizations, team invitations, integrated payments and mail-provider integration.
 
-See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 changes are published separately on `completion/stage1-database-requirements`. No Git history is rewritten or backdated and no Moodle submission is performed.
+See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 is retained at `9cb1546e68c5a156af34564292d9e8b384d9b10d`; cumulative Stage 2 changes are published separately on `completion/stage2-backend`. No Git history is rewritten or backdated and no Moodle submission is performed.

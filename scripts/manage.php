@@ -2,8 +2,11 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require __DIR__.'/../server/bootstrap.php';
+require __DIR__.'/../server/accounts.php';
 try {
     $command=$argv[1]??'';
+    if(in_array($command,['help','--help','-h'],true)) exit("Trusted local CLI only. Commands: create-admin, reset-password, issue-reset.\nissue-reset prompts for an existing active account email and prints a single-use link for reset-password.html, valid 30 minutes. It replaces prior links. Keep the link private; no email service is required.\n");
+    if(!in_array($command,['create-admin','reset-password','issue-reset'],true)) throw new RuntimeException('Use create-admin, reset-password or issue-reset.');
     if(in_array('--json-stdin',$argv,true)){$d=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);}
     else {
         $d=[];
@@ -22,11 +25,16 @@ try {
         echo "Administrator created. No credentials are printed or stored outside the password hash.\n";
     }elseif($command==='reset-password'){
         $password=password($d['password']??null);$u=row("SELECT id FROM users WHERE email=? AND status='Active'",[$email]);if(!$u)throw new RuntimeException('Active user not found.');
-        transaction(function()use($password,$u){query('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$u['id']]);query('UPDATE password_resets SET used_at=UTC_TIMESTAMP() WHERE user_id=?',[$u['id']]);});
+        $hash=password_hash($password,PASSWORD_DEFAULT);
+        transaction(function()use($hash,$u){
+            if(!row("SELECT id FROM users WHERE id=? AND status='Active' FOR UPDATE",[$u['id']]))fail('Active user not found.',404);
+            query('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[$hash,$u['id']]);
+            query('UPDATE password_resets SET used_at=UTC_TIMESTAMP() WHERE user_id=? AND used_at IS NULL',[$u['id']]);
+        },true,3);
         echo "Password changed; all existing sessions revoked. Deliver the new password privately.\n";
     }elseif($command==='issue-reset'){
         $u=row("SELECT id FROM users WHERE email=? AND status='Active'",[$email]);if(!$u)throw new RuntimeException('Active user not found.');
-        $token=bin2hex(random_bytes(32));query('INSERT INTO password_resets (id,token_hash,user_id,expires_at,creation_source) VALUES (?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),?)',[uid(),hash('sha256',$token),$u['id'],'system']);
+        $token=issue_password_reset($u['id']);
         // Local operator only: never served through the web. Do not log/share publicly.
         echo rtrim(config()['base_url'],'/').'/reset-password.html#token='.$token."\n";
     }else throw new RuntimeException('Use create-admin, reset-password or issue-reset.');

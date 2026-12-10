@@ -54,7 +54,7 @@ function save_event(array $d): string {
                 if(!$organization||$organization['owner_id']!==$owner)fail('Choose an active organization you own.',403);
             }
             $inputs=$fields['tickets']??null;if(!is_array($inputs)||count($inputs)<1||count($inputs)>5)fail('Use one to five ticket types.');
-            $previous=$existing?query('SELECT * FROM ticket_types WHERE event_id=? ORDER BY id FOR UPDATE',[$id])->fetchAll():[];
+            $previous=$existing?lock_event_tickets($id):[];
             $old=array_column($previous,null,'client_key');$names=[];$keys=[];$tickets=[];
             foreach($inputs as $t) {
                 if(!is_array($t))fail('Enter valid ticket details.');
@@ -78,11 +78,14 @@ function save_event(array $d): string {
             if($existing)query('UPDATE events SET organization_id=?,title=?,description=?,category=?,venue=?,location=?,event_date=?,start_time=?,end_time=?,starts_at=?,ends_at=?,status=?,poster_file=?,poster_mime=? WHERE id=?',[$org,$title,$description,$category,$venue,$location,...$schedule,$status,$posterFile,$posterMime,$eventId]);
             else query('INSERT INTO events (id,owner_id,organization_id,title,description,category,venue,location,event_date,start_time,end_time,starts_at,ends_at,status,poster_file,poster_mime,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[$eventId,$u['id'],$org,$title,$description,$category,$venue,$location,...$schedule,$status,$posterFile,$posterMime,creation_actor($u),creation_source()]);
             foreach($tickets as [$ticketId,$key,$name,$desc,$price,$capacity]) {
-                if(isset($old[$key]))query('UPDATE ticket_types SET name=?,description=?,price_cents=?,capacity=? WHERE id=?',[$name,$desc,$price,$capacity,$ticketId]);
+                if(isset($old[$key])) {
+                    $updated=query('UPDATE ticket_types SET name=?,description=?,price_cents=?,capacity=? WHERE id=? AND sold<=?',[$name,$desc,$price,$capacity,$ticketId,$capacity]);
+                    if ($updated->rowCount()!==1) fail('Capacity changed. Reload before editing this event.',409);
+                }
                 else query('INSERT INTO ticket_types (id,event_id,client_key,name,description,price_cents,capacity,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?,?)',[$ticketId,$eventId,$key,$name,$desc,$price,$capacity,creation_actor($u),creation_source()]);
             }
             audit('event.save',$eventId);return $eventId;
-        });
+        },true); // Includes image I/O: roll back safely, but do not replay the callback.
         if($oldPoster&&$oldPoster!==$newPoster&&($newPoster||array_key_exists('posterImage',$fields)&&$fields['posterImage']===null))@unlink(dirname(__DIR__).'/storage/posters/'.$oldPoster);
         return $result;
     } catch(Throwable $e) { if($newPoster)@unlink(dirname(__DIR__).'/storage/posters/'.$newPoster);throw $e; }
@@ -90,17 +93,22 @@ function save_event(array $d): string {
 function set_event_status(array $d): bool {
     return transaction(function()use($d){
         $e=event_row((string)($d['id']??''),true);require_event_owner($e);$action=$d['status']??'';
+        $tickets=lock_event_tickets($e['id']);
         $status=$action==='Restore'?($e['before_archive']??'Draft'):$action;
         if(!in_array($status,['Draft','Published','Archived'],true))fail('Choose a valid event status.');
         if($status==='Published'&&$e['starts_at']<=gmdate('Y-m-d H:i:s'))fail('An event that has started cannot be published.');
         if($status==='Draft'&&row('SELECT id FROM ticket_types WHERE event_id=? AND sold>0',[$e['id']]))fail('An event with reservations cannot become a draft.');
         if($status==='Archived') {
             // Event cancellation is serialized with every reservation on this event row.
+            query('SELECT id FROM bookings WHERE event_id=? ORDER BY id FOR UPDATE',[$e['id']])->fetchAll();
             query("UPDATE bookings SET status='Cancelled',cancelled_at=UTC_TIMESTAMP() WHERE event_id=? AND status='Confirmed'",[$e['id']]);
-            query('UPDATE ticket_types SET sold=0 WHERE event_id=?',[$e['id']]);
+            foreach ($tickets as $ticket) {
+                $updated=query('UPDATE ticket_types SET sold=0 WHERE id=? AND sold=?',[$ticket['id'],$ticket['sold']]);
+                if ($updated->rowCount()!==1) fail('Inventory changed. The event was not cancelled.',409);
+            }
         }
         query('UPDATE events SET status=?,before_archive=? WHERE id=?',[$status,$status==='Archived'&&$e['status']!=='Archived'?$e['status']:$e['before_archive'],$e['id']]);
         audit('event.status',$e['id']);return true;
-    });
+    },true,3);
 }
 function poster_url(array $e): ?string { return $e['poster_file']?'api/index.php?action=poster&event='.$e['id'].'&v='.rawurlencode($e['poster_file']):null; }

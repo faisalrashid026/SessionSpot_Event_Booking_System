@@ -11,7 +11,7 @@ import argparse, hashlib, json, re, shutil, subprocess, tempfile
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {n+'.html' for n in 'index event reserve confirmation my-bookings login register forgot-password reset-password profile dashboard create-event attendees admin help'.split()}
 DOCS = ['README.md','DATABASE_SETUP.md','INSTRUCTOR_TESTING_GUIDE.md','TEST_REPORT.md']
-TESTS = ['backend_api.py','stability_v1.py','runtime_env.py','static_audit.py','exports.test.mjs','v1_exports.test.mjs','stage1_database.py','stage1_api.py','api_state.test.mjs']
+TESTS = ['backend_api.py','stability_v1.py','runtime_env.py','static_audit.py','exports.test.mjs','v1_exports.test.mjs','stage1_database.py','stage1_api.py','api_state.test.mjs','stage2_api.py','stage2_admin.py','stage2_transactions.php']
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()

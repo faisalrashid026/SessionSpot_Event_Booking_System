@@ -127,3 +127,28 @@ Creation metadata is written by the server and is not accepted from API payloads
 6. Deploy the matching PHP/JavaScript, restore the normal limited web configuration, and verify bootstrap, sign-in, settings, event editing and reservation/cancellation before reopening writes.
 
 The local pre-synchronization recovery copy is `.local-backups/project-before-stage1.tar.gz`, with the SessionSpot-only table/trigger dump in `.local-backups/sessionspot-before-stage1.sql`. Both are private/ignored and blocked by Apache. The shared XAMPP routines metadata has a pre-existing MariaDB version mismatch; the table/trigger dump succeeded without `--routines`. No system-table upgrade or unrelated database change was made.
+
+
+## Stage 2 transaction guarantees
+
+Reservation, cancellation, event editing and event cancellation explicitly select `SERIALIZABLE` before BEGIN. PDO connection timeout is five seconds, InnoDB row-lock waits three seconds and metadata-lock waits five seconds. Inventory writers acquire the event row first, then ticket rows ordered by ID, then booking rows (ordered by ID for bulk event cancellation). Credential recovery separately locks the user before reset records. Prepared PDO statements and InnoDB foreign keys/checks/unique request keys remain enabled.
+
+Reservation stock increments require `sold + requested <= capacity`; cancellation decrements require `sold >= returned`; event capacity edits require `sold <= new capacity`. Affected-row checks must succeed before commit. Matched-row reporting allows unchanged ticket edits without falsely treating a valid no-op as failure. Any exception rolls back stock, booking, booking items and audit together. Event cancellation retains booking/item history and releases inventory. Repeated cancellations and matching idempotent requests remain harmless; changed payloads under the same request key are conflicts. Historical names and CAD prices remain snapshots.
+
+Pure SQL reservation/cancellation/event-status/recovery operations retry only MySQL deadlock 1213, lock-wait timeout 1205 or serialization SQLSTATE 40001. There are at most three attempts, with a short randomized delay after rollback. Exhaustion returns 503 with safe retry guidance. Validation, integrity errors and ambiguous connection loss are not retried. Event editing can write poster files and therefore runs once; on failure its database work rolls back and newly created files are removed. No automatic replay sends mail or writes a session.
+
+## Instructor recovery without external email
+
+1. Start the app using its existing local configuration. Register an account or use an existing active account; no default account or demonstration dataset is added by Stage 2.
+2. In a **trusted local terminal**:
+
+   ```sh
+   cd /Applications/XAMPP/xamppfiles/htdocs/Faisal/SessionSpot_Project
+   /Applications/XAMPP/xamppfiles/bin/php scripts/manage.php issue-reset
+   ```
+
+3. Enter that account's email when prompted. The command prints its configured local `reset-password.html#token=...` link. Open it privately in the browser, enter and confirm a new password (8–72 bytes, including a number), and submit the existing Reset password form. Sign in with the new password. This works with `mail_enabled=false` and requires no purchased service.
+4. The link expires in 30 minutes, is single-use and replaces previous unused links. Only its SHA-256 hash is stored. The fragment is read by the existing webpage and submitted in a CSRF-protected JSON body; it is not a token query parameter or public API response. A successful reset increments the account's session version, invalidating all earlier sessions and the old password. An ordinary authenticated password change also revokes pending reset links. Suspended accounts cannot issue/consume recovery links.
+5. Keep terminal output and links private. This is an operator capability for someone already trusted with the local project/configuration, not a public self-service identity shortcut. Apache denies `/scripts/`, and the script also refuses non-CLI execution. For private test harnesses `--json-stdin` takes the email through standard input, never a password/token command argument. `scripts/manage.php --help` describes the commands.
+
+Public Forgot password still requires configured email delivery and truthfully reports an unavailable service otherwise. Reset consumption is independently rate-limited (30 attempts per IP per 15 minutes); existing login/registration/reset-request throttles remain. Outbound mail delivery and production deployment are separate operational tasks. Stage 2 adds no schema migration and does not convert legacy records or seed a demonstration dataset.

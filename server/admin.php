@@ -5,6 +5,9 @@ function admin_user(array $d): bool {
     return transaction(function()use($u,$id,$role,$status){
         // Lock the complete administrator set to protect the last active administrator.
         $admins=query("SELECT id FROM users WHERE role='Admin' AND status='Active' ORDER BY id FOR UPDATE")->fetchAll();
+        // A concurrent administrator may have revoked this session while it
+        // waited for the administrator-set lock. Recheck before granting roles.
+        administrator();
         $target=row('SELECT * FROM users WHERE id=? FOR UPDATE',[$id]);if(!$target)fail('User not found.',404);
         $newRole=$role??$target['role'];$newStatus=$status??$target['status'];
         if(!in_array($newRole,['User','Admin'],true)||!in_array($newStatus,['Active','Suspended'],true))fail('Choose a valid role and account status.');

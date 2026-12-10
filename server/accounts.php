@@ -48,10 +48,17 @@ function update_profile(array $d): bool {
     query('UPDATE users SET name=?,email=? WHERE id=?',[$name,$email,$u['id']]); return true;
 }
 function change_password(array $d): bool {
-    $u=actor(); if(!password_verify((string)($d['current']??''),$u['password_hash'])) fail('Your current password is incorrect.',403);
+    $u=actor();
     $pass=password($d['password']??null);if(!hash_equals($pass,(string)($d['confirm']??''))) fail('Passwords do not match.');
-    query('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($pass,PASSWORD_DEFAULT),$u['id']]);
-    $_SESSION['version']=(int)$u['session_version']+1;session_regenerate_id(true);return true;
+    $hash=password_hash($pass,PASSWORD_DEFAULT);
+    $version=transaction(function()use($u,$d,$hash){
+        $current=row('SELECT * FROM users WHERE id=? FOR UPDATE',[$u['id']]);
+        if(!$current || !password_verify((string)($d['current']??''),$current['password_hash'])) fail('Your current password is incorrect.',403);
+        query('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[$hash,$u['id']]);
+        query('UPDATE password_resets SET used_at=UTC_TIMESTAMP() WHERE user_id=? AND used_at IS NULL',[$u['id']]);
+        return (int)$current['session_version']+1;
+    },true,3);
+    $_SESSION['version']=$version;session_regenerate_id(true);return true;
 }
 function save_organization(array $d): string {
     $u=actor(); $fields=organization_fields($d); $id=$d['id']??null;
@@ -62,14 +69,27 @@ function save_organization(array $d): string {
     } else { $id=uid();query('INSERT INTO organizations (id,owner_id,name,category,website,description,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?)',[$id,$u['id'],...$fields,$u['id'],'authenticated']); }
     audit('organization.save',$id); return $id;
 }
+/** Private capability creation: callers must authorize the operator or mail recipient.
+ * Always lock user -> reset records, shared with reset consumption/password changes.
+ */
+function issue_password_reset(string $userId, ?string $createdBy=null, string $source='system'): string {
+    $token=bin2hex(random_bytes(32)); $hash=hash('sha256',$token); $id=uid();
+    transaction(function()use($userId,$createdBy,$source,$hash,$id){
+        $user=row("SELECT id FROM users WHERE id=? AND status='Active' FOR UPDATE",[$userId]);
+        if(!$user) fail('Active user not found.',404);
+        query('UPDATE password_resets SET used_at=UTC_TIMESTAMP() WHERE user_id=? AND used_at IS NULL',[$userId]);
+        query('INSERT INTO password_resets (id,token_hash,user_id,expires_at,created_by,creation_source) VALUES (?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),?,?)',[$id,$hash,$userId,$createdBy,$source]);
+    },true,3);
+    return $token;
+}
 function request_reset(array $d): array {
     $email=email($d['email']??null);rate_limit('reset',5);
     $c=config(); if(empty($c['mail_enabled']) || !filter_var($c['mail_from']??'',FILTER_VALIDATE_EMAIL)) fail('Password-reset email is not configured. Contact the site administrator for private account recovery.',503);
     $u=row("SELECT * FROM users WHERE email=? AND status='Active'",[$email]);
     if($u) {
-        $token=bin2hex(random_bytes(32)); $hash=hash('sha256',$token);
-        query('DELETE FROM password_resets WHERE user_id=?',[$u['id']]);
-        query('INSERT INTO password_resets (id,token_hash,user_id,expires_at,created_by,creation_source) VALUES (?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),?,?)',[uid(),$hash,$u['id'],actor(false)['id']??null,actor(false)?'authenticated':'unauthenticated']);
+        $requester=actor(false);
+        $token=issue_password_reset($u['id'],$requester['id']??null,$requester?'authenticated':'unauthenticated');
+        $hash=hash('sha256',$token);
         $url=rtrim($c['base_url'],'/').'/reset-password.html#token='.$token;
         if(!mail($u['email'],'Reset your SessionSpot password',"Use this single-use link within 30 minutes:\n".$url,"From: ".$c['mail_from'])) {
             query('DELETE FROM password_resets WHERE token_hash=?',[$hash]); fail('Email delivery failed. Contact the site administrator for recovery.',503);
@@ -78,12 +98,19 @@ function request_reset(array $d): array {
     return ['message'=>'If an active account matches, a password-reset email has been accepted for delivery.'];
 }
 function reset_password(array $d): bool {
+    rate_limit('reset-consume',30);
     $pass=password($d['password']??null);if(!hash_equals($pass,(string)($d['confirm']??'')))fail('Passwords do not match.');
     $token=$d['token']??'';if(!is_string($token)||!preg_match('/^[a-f0-9]{64}$/',$token))fail('The recovery link is invalid or expired.');
-    transaction(function()use($pass,$token){
-        $r=row('SELECT * FROM password_resets WHERE token_hash=? FOR UPDATE',[hash('sha256',$token)]);
+    $tokenHash=hash('sha256',$token);
+    $subject=row('SELECT user_id FROM password_resets WHERE token_hash=?',[$tokenHash]);
+    if(!$subject) fail('The recovery link is invalid or expired.');
+    $passwordHash=password_hash($pass,PASSWORD_DEFAULT);
+    transaction(function()use($passwordHash,$tokenHash,$subject){
+        $user=row("SELECT id FROM users WHERE id=? AND status='Active' FOR UPDATE",[$subject['user_id']]);
+        if(!$user) fail('The recovery link is invalid or expired.');
+        $r=row('SELECT * FROM password_resets WHERE token_hash=? AND user_id=? FOR UPDATE',[$tokenHash,$user['id']]);
         if(!$r||$r['used_at']||$r['expires_at']<=gmdate('Y-m-d H:i:s'))fail('The recovery link is invalid or expired.');
-        query('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($pass,PASSWORD_DEFAULT),$r['user_id']]);
-        query('UPDATE password_resets SET used_at=UTC_TIMESTAMP() WHERE user_id=?',[$r['user_id']]);
-    });return true;
+        query('UPDATE users SET password_hash=?,session_version=session_version+1 WHERE id=?',[$passwordHash,$r['user_id']]);
+        query('UPDATE password_resets SET used_at=UTC_TIMESTAMP() WHERE user_id=? AND used_at IS NULL',[$r['user_id']]);
+    },true,3);return true;
 }

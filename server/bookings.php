@@ -10,7 +10,7 @@ function reserve_tickets(array $d): string {
     session_write_close();
     return transaction(function()use($u,$eventId,$key,$items,$name,$email){
         $e=event_row($eventId,true);
-        $types=query('SELECT * FROM ticket_types WHERE event_id=? ORDER BY id FOR UPDATE',[$eventId])->fetchAll();
+        $types=lock_event_tickets($eventId);
         $byKey=array_column($types,null,'client_key');$clean=[];$total=0;
         foreach($items as $ticketKey=>$input) {
             if(!isset($byKey[$ticketKey]))fail('Unknown ticket category.');
@@ -18,7 +18,7 @@ function reserve_tickets(array $d): string {
         }
         if(!$clean)fail('Select at least one ticket.');ksort($clean);
         $hash=hash('sha256',json_encode([$eventId,$clean,$name,$email],JSON_THROW_ON_ERROR));
-        $prior=row('SELECT * FROM bookings WHERE user_id=? AND idempotency_key=?',[$u['id'],$key]);
+        $prior=row('SELECT * FROM bookings WHERE user_id=? AND idempotency_key=? FOR UPDATE',[$u['id'],$key]);
         if($prior) {if(!hash_equals($prior['request_hash'],$hash))fail('That request identifier belongs to a different reservation.',409);return $prior['reference'];}
         if(!is_public($e))fail('This event is unavailable for reservations.',409);
         foreach($clean as $ticketKey=>$qty) {
@@ -30,10 +30,11 @@ function reserve_tickets(array $d): string {
         foreach($clean as $ticketKey=>$qty) {
             $t=$byKey[$ticketKey];
             query('INSERT INTO booking_items (id,booking_id,ticket_type_id,quantity,unit_price_cents,ticket_name,created_by,creation_source) VALUES (?,?,?,?,?,?,?,?)',[uid(),$id,$t['id'],$qty,$t['price_cents'],$t['name'],$u['id'],'authenticated']);
-            query('UPDATE ticket_types SET sold=sold+? WHERE id=?',[$qty,$t['id']]);
+            $updated=query('UPDATE ticket_types SET sold=sold+? WHERE id=? AND event_id=? AND sold+?<=capacity',[$qty,$t['id'],$eventId,$qty]);
+            if ($updated->rowCount()!==1) fail('Ticket availability changed. Nothing was reserved. Please retry.',409);
         }
         audit('booking.create',$id);return $reference;
-    });
+    },true,3);
 }
 function cancel_reservation(array $d): bool {
     $u=actor();$reference=(string)($d['id']??'');
@@ -41,13 +42,18 @@ function cancel_reservation(array $d): bool {
     session_write_close();
     return transaction(function()use($u,$reference,$snapshot){
         $e=event_row($snapshot['event_id'],true);
+        lock_event_tickets($e['id']);
         $b=row('SELECT * FROM bookings WHERE reference=? FOR UPDATE',[$reference]);
+        if (!$b) fail('Booking not found.',404);
         if($b['user_id']!==$u['id']&&!manages($e,$u))fail('You cannot access this booking.',403);
         if($b['status']==='Cancelled')return false;
         if($e['starts_at']<=gmdate('Y-m-d H:i:s'))fail('This event has started; the cancellation period has ended.',409);
-        foreach(query('SELECT * FROM booking_items WHERE booking_id=? ORDER BY ticket_type_id',[$b['id']])->fetchAll() as $item)
-            query('UPDATE ticket_types SET sold=sold-? WHERE id=? AND sold>=?',[$item['quantity'],$item['ticket_type_id'],$item['quantity']]);
-        query("UPDATE bookings SET status='Cancelled',cancelled_at=UTC_TIMESTAMP() WHERE id=?",[$b['id']]);
+        foreach(query('SELECT * FROM booking_items WHERE booking_id=? ORDER BY ticket_type_id',[$b['id']])->fetchAll() as $item) {
+            $updated=query('UPDATE ticket_types SET sold=sold-? WHERE id=? AND event_id=? AND sold>=?',[$item['quantity'],$item['ticket_type_id'],$e['id'],$item['quantity']]);
+            if ($updated->rowCount()!==1) fail('Inventory could not be reconciled. Your booking was not cancelled.',409);
+        }
+        $updated=query("UPDATE bookings SET status='Cancelled',cancelled_at=UTC_TIMESTAMP() WHERE id=? AND status='Confirmed'",[$b['id']]);
+        if ($updated->rowCount()!==1) fail('Booking status changed. Please reload before retrying.',409);
         audit('booking.cancel',$b['id']);return true;
-    });
+    },true,3);
 }
