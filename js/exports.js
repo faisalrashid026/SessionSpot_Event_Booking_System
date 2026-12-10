@@ -9,6 +9,10 @@ export function csvText(rows) {
   }).join(",")).join("\r\n");
 }
 
+export function paymentNote(status, total) {
+  return status === 'Cancelled' ? 'Reservation cancelled. Historical value only; no payment due.' : total ? 'Payment due at venue in CAD. No online payment collected.' : 'Free reservation. No payment required.';
+}
+
 export function bookingText(booking, event) {
   const lines = event.tickets.filter((t) => booking.items[t.id]).map((t) => ({
     label: `${booking.ticketNames?.[t.id] ?? t.name} × ${booking.items[t.id]}`,
@@ -18,6 +22,6 @@ export function bookingText(booking, event) {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
   const total = lines.reduce((sum, line) => sum + line.total, 0);
-  const payment = booking.status === 'Cancelled' ? 'Reservation cancelled. Historical value only; no payment due.' : total ? 'Payment due at venue in CAD. No online payment collected.' : 'Free reservation. No payment required.';
+  const payment = paymentNote(booking.status, total);
   return `${'SESSIONSPOT — RESERVATION CONFIRMATION\n'+payment}\n\nBooking: ${booking.id}\nEvent: ${event.title}\nDate: ${date}\nTime: ${event.time}\nVenue: ${event.location}\nAttendee: ${booking.name}\nStatus: ${booking.status}\n${lines.map((line) => `${line.label}: ${money(line.total)}`).join("\n")}\nTotal: ${money(total)}\n`;
 }

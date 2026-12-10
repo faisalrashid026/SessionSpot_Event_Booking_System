@@ -16,7 +16,7 @@ import {
   toggleSaved, updateProfile, loginAccount, registerAccount, saveEvent, changeEventStatus, changeRole, setUserStatus, loadServerState, request, logoutAccount, saveOrganization, setOrganizationStatus, saveAdminSettings,
 } from "./api.js?v=7a10b8b523";
 import { icon, esc } from "./ui.js?v=3f86f75c1f";
-import { csvText, bookingText } from "./exports.js?v=f23361883d";
+import { csvText, bookingText, paymentNote } from "./exports.js?v=fd4be3ea95";
 import { cleanText, matchesEvent, accountDetails, checkPassword, emailAddress } from "./validation.js?v=cc8bacc99c";
 import { readPoster, validatePoster } from "./poster.js?v=8e5d6a42e6";
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -358,8 +358,8 @@ function initDiscovery() {
   render();
 }
 function summaryCover(e) {
-  const artwork = posterAppearance(e, true);
-  return `<div class="summary-cover"${artwork}><div class="eyebrow">${esc(e.organizer)} presents</div><h2>${esc(e.title)}</h2><p>${esc(e.poster)}</p></div>`;
+  const artwork = posterAppearance(e), hidden = artwork ? ' style="visibility:hidden" aria-hidden="true"' : "";
+  return `<div class="summary-cover"${artwork}>${artwork ? `<span class="sr-only">Event poster: ${esc(e.title)} · ${esc(e.organizer)}</span>` : ""}<div class="eyebrow"${hidden}>${esc(e.organizer)} presents</div><h2${hidden}>${esc(e.title)}</h2><p${hidden}>${esc(e.poster)}</p></div>`;
 }
 function getSelectedEvent() {
   return getEvent(params.get("event") || published()[0]?.id);
@@ -710,7 +710,7 @@ function initConfirmation() {
   const render = () => {
     const e = getEvent(b.eventId);
     $("#confirmation-detail").innerHTML =
-      `<div class="confirmation-mark">${icon(b.status === "Cancelled" ? "close" : "check")}</div>${heading(b.status === "Cancelled" ? "Reservation cancelled" : "You’re on the list!", b.status === "Cancelled" ? "Your tickets have been released." : "Your next great experience is one step closer.")}<div class="notice success" style="margin-bottom:24px">Reservation saved. Payment due at venue for priced tickets; no online payment collected.</div><div class="two-col"><section class="card ticket-summary">${summaryCover(e)}<div class="summary-content"><h2>${esc(e.title)}</h2><p class="meta">${icon("calendar")}${esc(longDate(e.date))} · ${esc(e.time)}</p><p class="meta">${icon("location")}${esc(e.location)}</p><hr class="divider"><h3>Booking #${esc(b.id)}</h3><p class="muted small">${esc(b.name)} · ${esc(b.email)}</p>${e.tickets
+      `<div class="confirmation-mark">${icon(b.status === "Cancelled" ? "close" : "check")}</div>${heading(b.status === "Cancelled" ? "Reservation cancelled" : "You’re on the list!", b.status === "Cancelled" ? "Your tickets have been released." : "Your next great experience is one step closer.")}<div class="notice ${b.status === "Cancelled" ? "" : "success"}" style="margin-bottom:24px">${b.status === "Cancelled" ? "" : "Reservation saved. "}${esc(paymentNote(b.status, bookingTotal(b)))}</div><div class="two-col"><section class="card ticket-summary">${summaryCover(e)}<div class="summary-content"><h2>${esc(e.title)}</h2><p class="meta">${icon("calendar")}${esc(longDate(e.date))} · ${esc(e.time)}</p><p class="meta">${icon("location")}${esc(e.location)}</p><hr class="divider"><h3>Booking #${esc(b.id)}</h3><p class="muted small">${esc(b.name)} · ${esc(b.email)}</p>${e.tickets
         .filter((t) => b.items[t.id])
         .map(
           (t) =>
@@ -974,7 +974,7 @@ const init = {
 };
 function renderSiteNotice() {
   let notice=$('#site-notice');
-  if(!notice){notice=document.createElement('p');notice.id='site-notice';notice.className='notice';notice.setAttribute('role','status');$('main')?.prepend(notice);}
+  if(!notice){notice=document.createElement('p');notice.id='site-notice';notice.className='notice';notice.setAttribute('role','status');const main=$('main');if(main?.classList.contains('auth-layout'))main.before(notice);else main?.prepend(notice);}
   notice.textContent=state.siteSettings?.notice||'';notice.hidden=!notice.textContent;
 }
 async function start() {
