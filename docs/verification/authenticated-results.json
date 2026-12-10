@@ -1,0 +1,95 @@
+{
+  "passed": 22,
+  "failed": 0,
+  "browserErrors": [],
+  "results": [
+    {
+      "name": "Login attendee@example.test",
+      "passed": true
+    },
+    {
+      "name": "my-bookings.html at 1440px",
+      "passed": true
+    },
+    {
+      "name": "my-bookings.html at 768px",
+      "passed": true
+    },
+    {
+      "name": "my-bookings.html at 390px",
+      "passed": true
+    },
+    {
+      "name": "profile.html at 1440px",
+      "passed": true
+    },
+    {
+      "name": "profile.html at 768px",
+      "passed": true
+    },
+    {
+      "name": "profile.html at 390px",
+      "passed": true
+    },
+    {
+      "name": "Login organizer@example.test",
+      "passed": true
+    },
+    {
+      "name": "dashboard.html at 1440px",
+      "passed": true
+    },
+    {
+      "name": "dashboard.html at 768px",
+      "passed": true
+    },
+    {
+      "name": "dashboard.html at 390px",
+      "passed": true
+    },
+    {
+      "name": "create-event.html at 1440px",
+      "passed": true
+    },
+    {
+      "name": "create-event.html at 768px",
+      "passed": true
+    },
+    {
+      "name": "create-event.html at 390px",
+      "passed": true
+    },
+    {
+      "name": "attendees.html at 1440px",
+      "passed": true
+    },
+    {
+      "name": "attendees.html at 768px",
+      "passed": true
+    },
+    {
+      "name": "attendees.html at 390px",
+      "passed": true
+    },
+    {
+      "name": "Attendee CSV download",
+      "passed": true
+    },
+    {
+      "name": "Login admin@example.test",
+      "passed": true
+    },
+    {
+      "name": "admin.html at 1440px",
+      "passed": true
+    },
+    {
+      "name": "admin.html at 768px",
+      "passed": true
+    },
+    {
+      "name": "admin.html at 390px",
+      "passed": true
+    }
+  ]
+}

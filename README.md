@@ -245,3 +245,23 @@ A fresh schema contains no accounts or bookings. Choose the deliberate Stage 3 d
 Outbound password-reset/support mail needs a configured, tested relay. Unavailable delivery reports a genuine error; private CLI recovery is available. No institutional SSO, insecure remember-me or online gateway is offered. Use HTTPS, backups and operational monitoring before public deployment. Future work may include verified organizations, team invitations, integrated payments and mail-provider integration.
 
 See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 is retained at `9cb1546e68c5a156af34564292d9e8b384d9b10d`; Stage 2 is retained at `ac3432889dc86f5bec49a0c377823891c3e7b487`; cumulative Stage 3 changes are published on `completion/stage3-demo`. No Git history is rewritten or backdated and no Moodle submission is performed.
+
+
+## Verification and Interface Screenshots
+
+The application was verified using automated tests,
+a fresh local installation and Chromium browser testing.
+
+- [Final verification report](docs/verification/FINAL_TEST_REPORT.md)
+- [Public browser results](docs/verification/browser-results.json)
+- [Authenticated browser results](docs/verification/authenticated-results.json)
+- [Password recovery results](docs/verification/recovery-results.json)
+- [Interface screenshots](docs/screenshots/)
+
+### Interface Preview
+
+![Event discovery](docs/screenshots/index-1440.png)
+
+![Organizer dashboard](docs/screenshots/dashboard-1440.png)
+
+![Mobile discovery](docs/screenshots/index-390.png)

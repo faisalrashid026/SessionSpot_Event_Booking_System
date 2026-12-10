@@ -1,0 +1,127 @@
+{
+  "passed": 15,
+  "failed": 0,
+  "browserErrors": [],
+  "results": [
+    {
+      "file": "index.html",
+      "width": 1440,
+      "passed": true,
+      "viewport": 1440,
+      "content": 1440,
+      "brokenImages": 0
+    },
+    {
+      "file": "login.html",
+      "width": 1440,
+      "passed": true,
+      "viewport": 1440,
+      "content": 1440,
+      "brokenImages": 0
+    },
+    {
+      "file": "register.html",
+      "width": 1440,
+      "passed": true,
+      "viewport": 1440,
+      "content": 1440,
+      "brokenImages": 0
+    },
+    {
+      "file": "forgot-password.html",
+      "width": 1440,
+      "passed": true,
+      "viewport": 1440,
+      "content": 1440,
+      "brokenImages": 0
+    },
+    {
+      "file": "help.html",
+      "width": 1440,
+      "passed": true,
+      "viewport": 1440,
+      "content": 1440,
+      "brokenImages": 0
+    },
+    {
+      "file": "index.html",
+      "width": 768,
+      "passed": true,
+      "viewport": 768,
+      "content": 768,
+      "brokenImages": 0
+    },
+    {
+      "file": "login.html",
+      "width": 768,
+      "passed": true,
+      "viewport": 768,
+      "content": 768,
+      "brokenImages": 0
+    },
+    {
+      "file": "register.html",
+      "width": 768,
+      "passed": true,
+      "viewport": 768,
+      "content": 768,
+      "brokenImages": 0
+    },
+    {
+      "file": "forgot-password.html",
+      "width": 768,
+      "passed": true,
+      "viewport": 768,
+      "content": 768,
+      "brokenImages": 0
+    },
+    {
+      "file": "help.html",
+      "width": 768,
+      "passed": true,
+      "viewport": 768,
+      "content": 768,
+      "brokenImages": 0
+    },
+    {
+      "file": "index.html",
+      "width": 390,
+      "passed": true,
+      "viewport": 390,
+      "content": 390,
+      "brokenImages": 0
+    },
+    {
+      "file": "login.html",
+      "width": 390,
+      "passed": true,
+      "viewport": 390,
+      "content": 390,
+      "brokenImages": 0
+    },
+    {
+      "file": "register.html",
+      "width": 390,
+      "passed": true,
+      "viewport": 390,
+      "content": 390,
+      "brokenImages": 0
+    },
+    {
+      "file": "forgot-password.html",
+      "width": 390,
+      "passed": true,
+      "viewport": 390,
+      "content": 390,
+      "brokenImages": 0
+    },
+    {
+      "file": "help.html",
+      "width": 390,
+      "passed": true,
+      "viewport": 390,
+      "content": 390,
+      "brokenImages": 0
+    }
+  ]
+}
