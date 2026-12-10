@@ -242,7 +242,8 @@ function initDiscovery() {
     $('.feature-meta',feature).textContent=featured?`${shortDate(featured.date)} · ${featured.time} · ${featured.location}`:'Explore published events or create your own.';
     const cta=$('a.btn',feature);cta.href=featured?eventURL(featured.id):'create-event.html';cta.childNodes[0].textContent=featured?'View event ':'Create an event ';
     $('.small.muted',feature).textContent=featured?`From ${money(lowest(featured))} / person`:'';
-    $('.ticket-art h3',feature).textContent=featured?.title||'Your next event';$('.ticket-art',feature).setAttribute('aria-label',featured?`Featured event: ${featured.title}`:'SessionSpot event ticket illustration');
+    const ticketWords=(featured?.title||'Your next event').split(/\s+/),ticketBreak=Math.ceil(ticketWords.length/2);
+    $('.ticket-art h3',feature).innerHTML=esc(ticketWords.slice(0,ticketBreak).join(' '))+'<br>'+esc(ticketWords.slice(ticketBreak).join(' '));$('.ticket-art',feature).setAttribute('aria-label',featured?`Featured event: ${featured.title}`:'SessionSpot event ticket illustration');
     $('.art-label',feature).textContent=featured?.organizer||'SESSIONSPOT';$('.date-block',feature).innerHTML=featured?`${esc(dateLabel(featured.date,{month:'short'}).toUpperCase())}<strong>${Number(featured.date.slice(-2))}</strong>`:'JOIN<strong>US</strong>';
   }
 

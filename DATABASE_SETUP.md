@@ -152,3 +152,38 @@ Pure SQL reservation/cancellation/event-status/recovery operations retry only My
 5. Keep terminal output and links private. This is an operator capability for someone already trusted with the local project/configuration, not a public self-service identity shortcut. Apache denies `/scripts/`, and the script also refuses non-CLI execution. For private test harnesses `--json-stdin` takes the email through standard input, never a password/token command argument. `scripts/manage.php --help` describes the commands.
 
 Public Forgot password still requires configured email delivery and truthfully reports an unavailable service otherwise. Reset consumption is independently rate-limited (30 attempts per IP per 15 minutes); existing login/registration/reset-request throttles remain. Outbound mail delivery and production deployment are separate operational tasks. Stage 2 adds no schema migration and does not convert legacy records or seed a demonstration dataset.
+
+
+## Stage 3: complete, reproducible local demonstration
+
+The seed is optional, CLI-only and off by default. `schema.sql` remains a clean eleven-table installation schema; no real dump, account password or local config is distributed. Use a **separate** `sessionspot_demo` (or `sessionspot_demo_<suffix>`) database. Existing development, instructor and unrelated databases are never reset or converted.
+
+1. Create the dedicated database and import `schema.sql` using the standard XAMPP steps above. Configure a limited data-only database account for that database. Alternatively, a fresh Mac extraction can use `python3 scripts/start_local.py --database sessionspot_demo --base-path /SessionSpot` to initialize its own empty database and limited account.
+2. In your private `server/config.local.php`, set the correct DSN/limited credential, a loopback `base_url` such as `http://localhost/SessionSpot`, `app_env => 'local'` and `demo_enabled => true`. The supplied example defaults to production/demo-disabled; the isolated launcher defaults to local/demo-disabled. There is no automatic demo initialization. Do not reuse a production database or publish a demo-enabled installation.
+3. Run from the project directory:
+
+   **macOS XAMPP**
+
+   ```sh
+   /Applications/XAMPP/xamppfiles/bin/php scripts/seed_demo.php --database=sessionspot_demo --yes
+   ```
+
+   **Windows XAMPP**
+
+   ```bat
+   C:\xampp\php\php.exe scripts\seed_demo.php --database=sessionspot_demo --yes
+   ```
+
+   Other PHP installations can use `php scripts/seed_demo.php --database=sessionspot_demo --yes`. PDO MySQL, GD, Fileinfo and FreeType/TrueType font support must be enabled. PHP uses the committed PNGs during seeding, so generating posters is not an installation prerequisite. No Unix shell utility, email relay or external image API is needed by the demo seed.
+4. Read the printed application URL and seven `@example.test` credentials. A strong shared demonstration-only password is generated on first initialization and stored using `password_hash` separately for each account. It is displayed only by the trusted CLI and retained in `.local/demo-credentials-<database>.json` (0600, ignored, HTTP-denied). On Windows restrict that private directory with the local user ACL as well. Optional `--password-stdin` accepts an initial password through stdin, avoiding secrets in command arguments. No fixed usable password is committed.
+5. Open the URL and sign in. Rerunning the same seed command displays retained credentials and validates consistency, without changing rows/passwords or reinstalling posters. If someone changes a demo password, the script reports that rather than printing an incorrect password or resetting the account; use the Stage 2 private recovery flow. `--json` emits the same sensitive CLI credential summary for private harnesses; never put its output in public reports.
+
+Safety checks require CLI execution, explicit local/test mode and demo opt-in, a loopback app URL/local database connection, an allowed dedicated database identity, and an exact matching `--database` confirmation. Without `--yes`, an interactive `DEMO <database>` confirmation is also required. Reserved email/ID conflicts are refused instead of adopting unrelated accounts. An advisory lock serializes seed processes. Initial record creation is one SERIALIZABLE transaction with conditional stock updates and validation; failures roll back database writes and remove newly installed poster files. Unknown connection outcomes retain files for safe inspection. A durable `demo.initialize` audit marker prevents reruns from recreating deleted/edited records or changing dates, settings, bookmarks and subsequent bookings. There is intentionally no destructive reset option.
+
+The fixture definition in `scripts/demo_data.php` contains seven fictional users, three unverified organizations, fourteen events, twenty-four ticket categories, twenty-seven bookings, twenty-nine line items and eleven saved events. Twenty-five bookings start Confirmed and two start Cancelled; there are mixed, free, CAD due-at-venue and historical reservations. Twelve events have Published status (eleven upcoming plus one past), one is Draft and one Archived. Founders & Coffee is sold out; Last Seat Lab starts with two of three seats allocated. Dates are anchored once to installation-day America/Vancouver, converted to UTC. Historical `created_at`/cancellation dates are explicitly **synthetic educational history**, including fictional account/event creation before their bookings; all fixture creators are NULL with `creation_source='system'`. Audit imports are identified as demo imports, not fabricated authenticated actions. Real logins and new reservations create their normal records afterward.
+
+No usable recovery tokens or unnecessary security buckets are inserted by the seed. Existing default settings remain persistent; the public fictional-demo notice is installed only if the system-default notice is blank and unedited. Existing unrelated records and uploads are preserved. Inventory is calculated only from Confirmed booking items and is checked against capacities; totals derive from line-item price snapshots. New bookings/cancellations use the unchanged real backend. All dashboard values come from SQL, never fixture counters in the frontend.
+
+The fourteen original local PNG inputs live in `assets/demo/posters/`, with optional reproducible GD artwork source in `scripts/build_demo_posters.php`. They use the existing Inter font/license and visual palettes, were informed by a read-only inspection of the original Figma discovery frame, and identify fictional events. Installation uses the existing `store_poster` MIME/size/decode checks to produce sanitized, protected PNG copies. No remote poster URL or third-party promotional image is used. The application CSS/navigation/layouts are unchanged; the featured decorative ticket gets a safe two-line caption for the real event title.
+
+The active local app is configured for `sessionspot_demo` at `http://localhost:8080/Faisal/SessionSpot_Project/index.html`. Stage 2's prior database and configuration remain privately preserved in `.local/stage3-backups/`; no legacy data was migrated. Regression fixtures use another database/instance, and clean reproduction tests use a separate demo extraction. Windows command compatibility is implemented; this pass's executed verification used macOS XAMPP.

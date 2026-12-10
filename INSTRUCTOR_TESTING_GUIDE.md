@@ -1,3 +1,30 @@
+# Stage 3 instructor demonstration quick start
+
+Use DATABASE_SETUP.md to create a dedicated `sessionspot_demo` database, import the clean schema, and configure local/demo mode explicitly. Run `php scripts/seed_demo.php --database=sessionspot_demo --yes` with your XAMPP PHP executable. The script creates every account and prints a generated demonstration-only password. Rerun to display retained credentials without resetting data. No preregistration or paid/email/image service is required. Localhost means your own installation; the developer's machine is not remotely accessible.
+
+| Sign in as | Useful immediate scenarios |
+| --- | --- |
+| `attendee@example.test` / Alex Morgan | My Bookings starts with 7 Upcoming, 1 Past, 2 Cancelled; open the mixed Innovation Summit booking, free career/speaking reservations and past Local Arts Exhibition; Saved events has 4 |
+| `attendee2@example.test` / Taylor Chen | Second independent session, VIP and mixed coffee booking, free market/skills tickets |
+| `organizer@example.test` / Priya Shah | Personal organizer dashboard: speaking workshop + bootcamp, real attendees and CAD booking value |
+| `education@example.test` / Maya Thompson | Westbridge Learning Collective; career fair, student preparation and Last Seat Lab |
+| `business@example.test` / Elliot Brooks | Foundry summit/coffee/networking events, sold-out coffee categories, private draft technology meetup and multiple attendees |
+| `community@example.test` / Sam Rivera | Riverside market, skills and creative workshops, past arts exhibition and archived open house |
+| `admin@example.test` / Jordan Ellis | Seven accounts, three organizations, fourteen events, bookings, persistent settings and restricted audit history |
+
+All people, organizations, venues and events are fictional educational examples. Prices are in CAD and due at venue; no online payment is collected. The initial dataset has 27 bookings/29 items; normal evaluation bookings add history. The supplied running copy includes one additional cancelled browser-verification booking. All statistics and stock quantities are real database calculations.
+
+1. Open discovery: Innovation Summit is featured, posters are local and distinct, and search/category/date/price filters combine with saved/calendar views. Guests see eleven published future events, including sold-out Founders & Coffee. Draft, archived and past events stay out of public discovery.
+2. As Alex, inspect Upcoming/Past/Cancelled tabs, a mixed-ticket confirmation, four saved events and Calendar. Reserve a free Community Skills Exchange ticket, inspect the generated reference, then cancel it; stock returns once and cancelled history remains.
+3. As Priya or an organization owner, open Manage events, edit an owned event and inspect Attendees/CSV. Business ownership includes a private Draft meetup; community ownership includes the Archived open house and past arts exhibition. Do not reduce capacity below allocated stock.
+4. For the last-ticket scenario, use two different authenticated browsers/private sessions (Alex and Taylor). Open Last Seat Lab, which initially has exactly **one remaining ticket**. Submit one ticket in each; one succeeds and one gets an availability conflict. The seed deliberately does not reset inventory after this exercise. Use a new dedicated demo database for a fresh scenario.
+5. As Admin, inspect live counts, organizations and activity. Save an optional public notice or toggle registration availability, then reload to verify persistence. Restore desired settings afterward. Ordinary users cannot access these controls. Password recovery remains the restricted Stage 2 CLI link workflow described below.
+6. Rerun the seed and confirm it validates without overwriting your edits, bookmarks, settings or bookings. The generated password is retained privately; use `scripts/manage.php issue-reset` if an account's password has been changed and needs recovery.
+
+No real password/configuration or database dump is committed. Poster sources, deterministic fixture definitions, installer and tests are included in the repository. Schema and all Stage 1/2 transaction, session, provenance and recovery protections remain in place.
+
+---
+
 # SessionSpot V1 — Instructor testing guide
 
 Install the ZIP on **your own computer** using DATABASE_SETUP.md. Localhost refers to the machine running Apache, not a remotely accessible developer website. The database starts empty. Use your chosen local URL throughout a workflow; the optional Mac launcher prints it.

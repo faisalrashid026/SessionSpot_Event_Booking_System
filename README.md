@@ -1,6 +1,32 @@
-# SessionSpot — COMP 3540 Stage 2 backend completion
+# SessionSpot — COMP 3540 Stage 3 demonstration
 
 Team G13 · Advanced Web Design and Programming. SessionSpot is a real PHP/MySQL event-registration and ticket-reservation application, with 15 HTML5 pages, reusable CSS and vanilla JavaScript/Fetch. It is not a static frontend or browser-local account simulation.
+
+## Reproducible instructor demonstration
+
+Use a dedicated `sessionspot_demo` database with the clean `schema.sql` imported. In private `server/config.local.php`, explicitly set `app_env` to `local`, `demo_enabled` to `true`, and the correct loopback URL/database credentials. Then run:
+
+```sh
+/Applications/XAMPP/xamppfiles/bin/php scripts/seed_demo.php --database=sessionspot_demo --yes
+```
+
+On Windows use `C:\xampp\php\php.exe scripts\seed_demo.php --database=sessionspot_demo --yes`. PHP/GD and the existing database setup are required; no account preregistration, external images or email service is needed. The optional Mac launcher can initialize a fresh dedicated database: `python3 scripts/start_local.py --database sessionspot_demo --base-path /SessionSpot`; explicitly enable demo mode in its generated private config before seeding. Existing configurations are preserved, so do not change their DSN to an unrelated database.
+
+The seed creates **7 fictional accounts, 3 organizations, 14 events, 24 ticket categories, 27 bookings, 29 booking items and 11 saved events**, plus safe audit history and the existing persistent settings. Every dashboard count comes from these records. Relative Vancouver dates include upcoming, past, draft, archived, sold-out and one-seat-left scenarios. Original local PNGs are committed in `assets/demo/posters/` and installed through the existing protected poster system. Historic fixture timestamps are synthetic educational history, not genuine user activity.
+
+All accounts share a randomly generated demonstration-only password, displayed after initialization. Rerun the same command to display retained credentials without resetting records. Passwords are hashed in the database and retained only in the ignored, HTTP-protected `.local/demo-credentials-<database>.json`. Optional `--password-stdin` accepts an initial password through standard input; existing account passwords are never reset on rerun.
+
+| Account | Evaluate |
+| --- | --- |
+| `admin@example.test` | User/organization/event oversight, settings and restricted activity |
+| `attendee@example.test` | Upcoming/Past/Cancelled bookings, mixed/free/venue-price tickets, saved events |
+| `attendee2@example.test` | Independent session and second attendee for concurrency |
+| `organizer@example.test` | Individual speaking workshop/bootcamp and attendee management |
+| `education@example.test` | Westbridge Learning Collective; career events and Last Seat Lab |
+| `business@example.test` | The Foundry Business Collective; summit, networking, sold-out coffee and draft meetup |
+| `community@example.test` | Riverside Community Studio; market, skills, creative/past/archived events |
+
+The local app now runs against `sessionspot_demo` at `http://localhost:8080/Faisal/SessionSpot_Project/index.html`. Its earlier development database/configuration are preserved privately. A real browser booking/cancellation verification adds one additional cancelled booking to this running copy; a fresh seed remains exactly the counts above. Reruns preserve dates, edits, unsaves, settings and subsequent bookings. A fresh scenario requires a new dedicated demo database; the seed has no destructive reset option. See DATABASE_SETUP.md and INSTRUCTOR_TESTING_GUIDE.md for complete setup/scenarios.
 
 ## Stage 2 transactions and local recovery
 
@@ -12,7 +38,7 @@ No paid/external email setup is needed for local recovery: run `php scripts/mana
 
 All eleven tables have a unique `id`, UTC `created_at`, nullable user foreign key `created_by`, and explicit `creation_source`. Administration now persists registration availability and a public site notice, and displays recent activity. Unknown historical creators are not attributed to current owners; system and unauthenticated records have documented provenance. See [DATABASE_SETUP.md](DATABASE_SETUP.md) for the full workflow mapping and safe V1 migration, and [TEST_REPORT.md](TEST_REPORT.md) for newly executed results.
 
-The older five-table PHP application found in the local folder was preserved privately before synchronizing the newer GitHub V1 implementation and its complete history. Its `sessionspot` database remains unchanged. The current local app uses its own isolated `sessionspot_stage1` database at `http://localhost:8080/Faisal/SessionSpot_Project/index.html`; that fresh database is empty until accounts/events are created. Tests use a separate verification instance. Private backups, configuration and test identities are excluded from Git.
+The older five-table PHP application found in the local folder was preserved privately before synchronizing the newer GitHub V1 implementation and its complete history. Its `sessionspot` database remains unchanged. Stages 1 and 2 used the isolated `sessionspot_stage1` database, which remains preserved. The active Stage 3 app uses the dedicated populated demo described above. Tests use separate verification instances. Private backups, configuration and test identities are excluded from Git.
 
 ## Features and accounts
 
@@ -32,7 +58,7 @@ python3 scripts/start_local.py
 
 It prints the actual local URL; the default is `http://localhost:8080/Faisal/projecPart2/index.html`. Python launches XAMPP binaries; it does not serve PHP. For standard Apache on another computer, the URL depends on that computer's port and htdocs folder, for example `http://localhost/SessionSpot/index.html`. **The developer's localhost is not remotely accessible to the instructor.** No Node/build framework is required to run the app.
 
-A fresh database is empty. Register your own account and create an event. Optional, clearly labeled educational sample events can be added after registration with `scripts/seed_samples.php`; they are not actual third-party events. Automated test fixtures are separate and must never be inserted into the instructor database.
+A fresh schema contains no accounts or bookings. Choose the deliberate Stage 3 demo setup above, or register/create your own records. The smaller optional `scripts/seed_samples.php` remains available for an already registered owner. Automated regression fixtures stay separate from demonstration records.
 
 ## All 15 webpages
 
@@ -72,4 +98,4 @@ A fresh database is empty. Register your own account and create an event. Option
 
 Outbound password-reset/support mail needs a configured, tested relay. Unavailable delivery reports a genuine error; private CLI recovery is available. No institutional SSO, insecure remember-me or online gateway is offered. Use HTTPS, backups and operational monitoring before public deployment. Future work may include verified organizations, team invitations, integrated payments and mail-provider integration.
 
-See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 is retained at `9cb1546e68c5a156af34564292d9e8b384d9b10d`; cumulative Stage 2 changes are published separately on `completion/stage2-backend`. No Git history is rewritten or backdated and no Moodle submission is performed.
+See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 is retained at `9cb1546e68c5a156af34564292d9e8b384d9b10d`; Stage 2 is retained at `ac3432889dc86f5bec49a0c377823891c3e7b487`; cumulative Stage 3 changes are published on `completion/stage3-demo`. No Git history is rewritten or backdated and no Moodle submission is performed.

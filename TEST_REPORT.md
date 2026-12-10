@@ -1,3 +1,58 @@
+# SessionSpot Stage 3 — executed demonstration verification
+
+December 10, 2026 · COMP 3540 · Team G13. Stage 3 continues from exact Stage 2 commit `ac3432889dc86f5bec49a0c377823891c3e7b487` on cumulative branch `completion/stage3-demo`. The original schema, transaction/recovery/account services, CSS, navigation and page layouts are preserved. Main remains unchanged. The prior development database and private config were backed up under `.local/stage3-backups/` before switching only the configured local app to a separate `sessionspot_demo` database with a new limited database account.
+
+## Created dataset and posters
+
+The reproducible seed creates **7 users, 3 unverified organizations, 14 events, 24 ticket categories, 27 bookings, 29 booking items and 11 saved events**. It imports 25 Confirmed and 2 Cancelled fictional reservations with mixed/free/CAD-due-at-venue and historical scenarios. There are 12 Published events (11 future and 1 past), 1 Draft and 1 Archived. Founders & Coffee is sold out. Last Seat Lab initially has exactly one remaining ticket (capacity 3, sold 2). Confirmed line-item quantities total 32 tickets. No usable recovery tokens or artificial security buckets are seeded; actual authentication creates its own normal security records afterward.
+
+All fixture identities, venues, organizations and descriptions are fictional. Dates derive once from installation-day America/Vancouver and are stored consistently in UTC. Imported account/event/booking timestamps are explicitly synthetic educational history with system creation provenance, not alleged genuine user actions. No frontend statistic is hardcoded. The existing SQL-based dashboard and availability calculations render the records.
+
+The actual Figma file/page was accessed through the connector read-only, and its original discovery frame `2:2` was rendered. Its Inter typography and sage/peach/blue/violet poster language informed fourteen original local geometric PNG compositions. They are committed under `assets/demo/posters/` with optional reproducible PHP/GD source. No remote promotional poster, paid image service or external runtime URL is used. The existing poster validator decodes and installs sanitized copies in protected storage, then serves them through the existing authorization endpoint. Source PNG sizes are approximately 30–42 KB, within the existing 1 MB limit. Actual installed poster pixels were compared after decoding against all fourteen final source images.
+
+Browser inspection revealed cover-crop differences between card/detail containers. Poster text was moved into a safer central area without changing CSS. The featured decorative ticket caption now uses two escaped lines, matching its existing layout and preventing the real title from colliding with the date stub. Other HTML changes are controller cache-version references only. No schema or backend-domain-service change was required for this stage.
+
+## Actual executed results
+
+| Check | Passed | Failed | Scope |
+| --- | ---: | ---: | --- |
+| Final source-only demo reproduction | 50 | 0 | Fresh allowlisted extraction with independent private `sessionspot_demo_final` database, port 8085 |
+| Existing backend acceptance | 39 | 0 | Separate `sessionspot_verify_stage3` regression database, port 8083 |
+| Existing stability/security/restart suite | 21 | 0 | Same regression instance only; cookies, ownership, duplicate booking/cancellation and database outage/restart |
+| JavaScript regressions | 67 | 0 | Existing suite, rerun after the small featured-caption correction |
+| PHP syntax | 16 files | 0 | Server/API/setup scripts plus the maintained transaction test |
+| Static frontend audit | 15 pages / 439 references | 0 | Existing forms, main/skip links, IDs and dependencies |
+| Clean distribution staging | 104 files / 449 references | 0 | Allowlisted scripts/assets/tests; no configuration, uploads, backups or database dumps |
+| Original schema/styles/design assets | PASS | 0 | Byte-identical schema, CSS, original Figma assets and fonts compared with Stage 2 |
+
+The 50 reproduction checks include default-disabled and production-mode refusal, exact database confirmation, loopback restriction, reserved-email collision refusal, preservation of unrelated records, generated/provided password hashing, truthful system provenance, absence of seeded reset/security records, chronology and total/inventory consistency. A deliberately missing poster causes database rollback and cleanup of newly allocated image files. Repeated seed execution preserves every row/timestamp/password/poster, and a later rerun preserves name edits, settings, an unsaved event and new booking/cancellation history. Private credential files have owner-only mode and are denied over HTTP.
+
+The clean reproduction signs in all seven accounts using real authentication; delivers all fourteen posters through the protected endpoint; verifies public discovery has eleven appropriate events; checks all organizer owners have events/attendees; checks Alex's ten initial bookings and four saved events; verifies sold-out and final-seat quantities; and uses the unchanged reservation/cancellation service to book and release demonstration inventory. No regression fixtures are inserted into either the instructor's running demo or the independent demo reproduction installation.
+
+An initial verification copy mistakenly included existing uploaded posters, causing a poster-count assertion to fail. That copy was discarded as reproduction evidence. The final reproduction used the packaging allowlist (zero copied user uploads/private configs) and successfully completed all 50 checks. Earlier successful runs are not substituted for this final source-only result.
+
+## Actual running website inspection
+
+All seven fictional accounts were signed in and signed out through the existing **login webpage**, confirming names and destinations: Jordan Ellis/Admin; Alex Morgan and Taylor Chen/attendees; Priya Shah/individual organizer; Maya Thompson, Elliot Brooks and Sam Rivera/organization owners.
+
+The browser verified populated discovery and Innovation Summit as featured, ten other discovery cards, live search (Web Development -> one result), category filtering (Arts & culture -> one upcoming result), a local poster on event details, saved events (4), Calendar (11), Alex's Upcoming/Past/Cancelled tabs (7/1/2 initially), and booking confirmation/history. It inspected all four organizer dashboards: Priya 2 published events/3 allocations; education 3/6; business 3/13; community 4/10. The business attendee view showed five real attendee records and seven tickets for Innovation Summit.
+
+A **real browser** reservation for one free Community Skills Exchange ticket produced a new reference, then cancellation completed through the existing confirmation dialog. Inventory returned to its previous value and the cancelled record stayed in history. Consequently the running demonstration now has **28 bookings and 30 booking items**, including three Cancelled bookings; its 32 Confirmed ticket allocations are unchanged. A subsequent seed rerun validated without altering that new history or credentials. Fresh installations retain the canonical 27/29 seed counts.
+
+Admin inspection showed 7 active accounts, 12 Published events, 32 ticket allocations and 28 total bookings, plus the persistent fictional-demo notice, registration-open setting and real audit history. Browser console inspection returned no warnings/errors. No additional CSV download or password-reset browser-delivery certification is claimed in this stage; the maintained content/backend tests and prior documented limits remain.
+
+## Reproduction and remaining limits
+
+Follow DATABASE_SETUP.md: import clean schema into a new dedicated demo database, configure a limited local credential and loopback URL, explicitly set `app_env='local'` and `demo_enabled=true`, then run `php scripts/seed_demo.php --database=sessionspot_demo --yes`. Use `/Applications/XAMPP/xamppfiles/bin/php` on macOS or `C:\xampp\php\php.exe` on Windows. The script generates/displays a local demonstration password or accepts one through `--password-stdin`; reruns never reset it. Credentials remain only in ignored private `.local` storage and the trusted terminal, never in this report/Git. Every account and scenario is listed in the README/instructor guide.
+
+For the automated reproduction test, initialize a fresh **separate** extraction with `python3 scripts/start_local.py --port 8085 --database sessionspot_demo_final --base-path /SessionSpot`, then set `SESSIONSPOT_DEMO_ROOT` to that extraction and `SESSIONSPOT_DEMO_URL=http://localhost:8085/SessionSpot` before running `python3 tests/demo_setup.py`. Regression tests separately require a guarded `sessionspot_verify_*` database, matching private socket/root/URL as documented in earlier stages. Run mutation suites sequentially within each instance.
+
+Reruns intentionally preserve evaluation changes. They do not reset a consumed final ticket, undo edits, reopen registration or recreate deleted/unsaved records. Create a new dedicated demo database for a pristine scenario. Missing private credentials can be recovered through the existing restricted CLI reset-link mechanism. Demo accounts must never be enabled on a publicly deployed production site. Windows-compatible PHP paths and OS-independent seed I/O are provided; actual execution in this pass used macOS XAMPP, so Windows runtime execution remains unverified. Outbound email and online payments remain outside this demo setup; no schema/legacy migration or external service is added.
+
+The populated local app is left running at `http://localhost:8080/Faisal/SessionSpot_Project/index.html` against **sessionspot_demo**. Only temporary reproduction/regression services are stopped after verification. Main/history are not rewritten or backdated, and no Moodle submission is performed.
+
+---
+
 # SessionSpot Stage 2 — executed backend verification
 
 December 10, 2026 · COMP 3540 · Team G13. Stage 2 starts from the exact verified Stage 1 commit `9cb1546e68c5a156af34564292d9e8b384d9b10d`. The cumulative branch is `completion/stage2-backend`; main remains the submitted baseline. The Stage 1 development database was privately snapshotted before edits and was not used for fixtures. Tests use the fresh `/private/tmp/ss-stage2-verify` instance, `sessionspot_verify_stage2`, on loopback port 8082.

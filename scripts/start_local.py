@@ -71,7 +71,7 @@ if not existing:
     username = 'ss_'+secrets.token_hex(8)
     sql(f"CREATE DATABASE IF NOT EXISTS `{database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER '{username}'@'localhost' IDENTIFIED BY '{password}'; GRANT SELECT,INSERT,UPDATE,DELETE ON `{database}`.* TO '{username}'@'localhost';")
     sql(f'USE `{database}`;\n'+(ROOT/'schema.sql').read_text())
-    values = {'dsn':f'mysql:unix_socket={LOCAL / "mysql.sock"};dbname={database};charset=utf8mb4', 'db_user':username, 'db_password':password, 'base_url':base, 'mail_enabled':False, 'mail_from':'', 'support_email':''}
+    values = {'dsn':f'mysql:unix_socket={LOCAL / "mysql.sock"};dbname={database};charset=utf8mb4', 'db_user':username, 'db_password':password, 'base_url':base, 'mail_enabled':False, 'mail_from':'', 'support_email':'', 'app_env':'local', 'demo_enabled':False}
     writer = "file_put_contents($argv[1], \"<?php\\nreturn \".var_export(json_decode(stream_get_contents(STDIN),true),true).\";\\n\"); chmod($argv[1],0600);"
     run([XAMPP/'bin/php', '-r', writer, config], input=json.dumps(values), text=True, capture_output=True)
 
