@@ -24,6 +24,10 @@ def inventory():
     files += [ROOT/p for p in ['server/.htaccess','storage/.htaccess','storage/posters/.htaccess','storage/posters/.gitkeep','scripts/start_local.py','scripts/manage.php','scripts/migrate_stage1.php','scripts/seed_samples.php','scripts/seed_demo.php','scripts/demo_data.php','scripts/build_demo_posters.php','scripts/package_final.py']]
     files += [ROOT/'tests'/name for name in TESTS]
     files += [ROOT/'tests/fixtures/v1-schema.sql']
+    files += [ROOT/'docs/DATABASE_ERD.md']
+    files += sorted((ROOT/'docs/screenshots').glob('*.png'))
+    files += sorted((ROOT/'docs/verification').glob('*.json'))
+    files += [ROOT/'docs/verification/FINAL_TEST_REPORT.md']
     assert all(p.is_file() and not p.is_symlink() for p in files)
     return {p.relative_to(ROOT).as_posix(): p for p in files}
 
@@ -87,7 +91,7 @@ def build(target,output):
     assert not any(p.is_symlink() for p in target.rglob('*'))
     for name,source in expected.items(): assert sha(target/name)==sha(source),name
     refs=validate(target); values=hashes(target,names)
-    manifest={'project':'SessionSpot V1 Final · COMP 3540 · Team G13','sha256':values,'runtimeSha256':runtime_hash(values),'excluded':'Git/history, prior releases, archives, local config, database/session/log files, private user uploads, historical fixtures and generated QA artifacts.'}
+    manifest={'project':'SessionSpot V1 Final · COMP 3540 · Team G13','sha256':values,'runtimeSha256':runtime_hash(values),'excluded':'Git/history, prior releases, archives, local config, database/session/log files, private user uploads, unapproved QA artifacts and private runtime data.'}
     (target/'SUBMISSION_MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\n')
     output.parent.mkdir(parents=True,exist_ok=True)
     with ZipFile(output,'x',ZIP_DEFLATED) as z:

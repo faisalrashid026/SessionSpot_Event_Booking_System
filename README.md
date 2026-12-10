@@ -21,6 +21,59 @@ event publication and system administration.
 - Figma for interface design
 - Git and GitHub for version control
 
+## Recommended instructor evaluation
+
+For the most complete evaluation, install SessionSpot using the
+populated demonstration database described in DATABASE_SETUP.md.
+
+The demonstration provides:
+
+- Seven ready-to-use fictional user accounts.
+- Three fictional organizations.
+- Fourteen events with local posters.
+- Twenty-four ticket categories.
+- Twenty-seven initial bookings and eleven saved events.
+- Populated organizer and administrator dashboards.
+
+### Account access
+
+Run the demonstration seed command using your installed PHP
+executable. The script displays the locally generated demonstration
+password and account email addresses.
+
+The instructor may either use an existing demonstration account
+or register a new individual or organization account.
+
+New accounts can immediately browse all eligible published events
+in the populated database. Their personal booking history and saved
+events initially remain empty until they make reservations or save
+events themselves.
+
+Every regular individual account can attend events and organize
+personal events. Organization accounts additionally allow their
+owners to manage events under an organization profile.
+
+Organization categories include companies, educational institutions,
+nonprofits, community organizations, government/public institutions
+and other organizations.
+
+### Suggested evaluation order
+
+1. Browse the public event catalogue.
+2. Sign in as attendee@example.test to inspect existing reservations.
+3. Register a new individual account and make a reservation.
+4. Sign in as organizer@example.test to inspect personal event management.
+5. Sign in as education@example.test, business@example.test or
+   community@example.test to inspect organization event management.
+6. Sign in as admin@example.test to inspect administration.
+7. Follow INSTRUCTOR_TESTING_GUIDE.md for detailed functional testing.
+
+All demonstration data is fictional. No external email service,
+payment gateway or image API is required for the core demonstration.
+
+A clean schema without demonstration seeding starts empty.
+For instructor evaluation, the populated installation is recommended.
+
 ## Instructor quick start
 
 1. Clone or download the repository.
@@ -194,7 +247,7 @@ Events support drafts/publication, validated posters, venues/addresses, Vancouve
 
 ## Install or launch
 
-Unpack `SessionSpot-V1-Fullstack-Final.zip`. Start XAMPP Apache and MariaDB/MySQL, create a **new dedicated database**, import `schema.sql`, and configure `server/config.local.php` from the safe example. Follow [DATABASE_SETUP.md](DATABASE_SETUP.md) for permissions, admin provisioning and troubleshooting.
+Clone or download the current GitHub repository, or extract the corresponding release archive. Start XAMPP Apache and MariaDB/MySQL, create a **new dedicated database**, import `schema.sql`, and configure `server/config.local.php` from the safe example. Follow [DATABASE_SETUP.md](DATABASE_SETUP.md) for permissions, admin provisioning and troubleshooting.
 
 On the supplied Mac, an optional isolated XAMPP launcher avoids changing existing XAMPP databases:
 
@@ -244,7 +297,7 @@ A fresh schema contains no accounts or bookings. Choose the deliberate Stage 3 d
 
 Outbound password-reset/support mail needs a configured, tested relay. Unavailable delivery reports a genuine error; private CLI recovery is available. No institutional SSO, insecure remember-me or online gateway is offered. Use HTTPS, backups and operational monitoring before public deployment. Future work may include verified organizations, team invitations, integrated payments and mail-provider integration.
 
-See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The submitted main baseline is preserved; Stage 1 is retained at `9cb1546e68c5a156af34564292d9e8b384d9b10d`; Stage 2 is retained at `ac3432889dc86f5bec49a0c377823891c3e7b487`; cumulative Stage 3 changes are published on `completion/stage3-demo`. No Git history is rewritten or backdated and no Moodle submission is performed.
+See [INSTRUCTOR_TESTING_GUIDE.md](INSTRUCTOR_TESTING_GUIDE.md) for acceptance steps and [TEST_REPORT.md](TEST_REPORT.md) for executed PASS/FAIL/NOT TESTED results. Historical reports, screenshots, backups and prior ZIPs are preserved in a private development archive outside the active application. The original submission baseline is preserved on `backup/original-submission`; Stage 1 is retained at `9cb1546e68c5a156af34564292d9e8b384d9b10d`; Stage 2 is retained at `ac3432889dc86f5bec49a0c377823891c3e7b487`; cumulative Stage 3 changes are published on `completion/stage3-demo`. No Git history is rewritten or backdated and no Moodle submission is performed.
 
 
 ## Verification and Interface Screenshots
@@ -265,3 +318,6 @@ a fresh local installation and Chromium browser testing.
 ![Organizer dashboard](docs/screenshots/dashboard-1440.png)
 
 ![Mobile discovery](docs/screenshots/index-390.png)
+
+
+- [Database relationship diagram](docs/DATABASE_ERD.md)

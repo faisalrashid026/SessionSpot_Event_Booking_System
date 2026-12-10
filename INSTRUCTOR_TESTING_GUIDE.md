@@ -27,7 +27,7 @@ No real password/configuration or database dump is committed. Poster sources, de
 
 # SessionSpot V1 — Instructor testing guide
 
-Install the ZIP on **your own computer** using DATABASE_SETUP.md. Localhost refers to the machine running Apache, not a remotely accessible developer website. The database starts empty. Use your chosen local URL throughout a workflow; the optional Mac launcher prints it.
+Install the current GitHub repository or corresponding release archive on **your own computer** using DATABASE_SETUP.md. Localhost refers to the machine running Apache, not a remotely accessible developer website. A clean schema starts empty; the recommended demonstration setup above populates it with accounts, organizations, events and reservations. Use your chosen local URL throughout a workflow; the optional Mac launcher prints it.
 
 1. **Individual registration:** Create account → An individual. Enter name, unique email and a password of 8–72 bytes including a number. Confirm it and accept the local terms. Registration saves a real database account and opens Sign in. Use the actual password; sign out and sign in again to verify persistence.
 2. **Organization registration:** Create account → A business or organization. Complete the owner fields, organization name and category. Website/description are optional. Categories include companies, universities/education, nonprofits, community, government/public institutions and Other. The owner can use the organization immediately; it remains unverified. Settings also allows organization creation/editing later.
