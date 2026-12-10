@@ -1,4 +1,150 @@
-# SessionSpot — COMP 3540 Stage 3 demonstration
+# SessionSpot — Event Registration and Ticket Booking Management System
+
+**COMP 3540-02 — Advanced Web Design and Programming**
+
+Thompson Rivers University | Fall 2026 | Team G13
+
+Instructor: Dr. Ghazanfar Latif
+
+## Project overview
+
+SessionSpot is a database-driven web application that brings attendees,
+event organizers and administrators together through a single platform.
+It supports event discovery, ticket reservations, booking management,
+event publication and system administration.
+
+## Technologies
+
+- HTML5, CSS3 and JavaScript
+- PHP and MySQL/MariaDB
+- XAMPP and Apache
+- Figma for interface design
+- Git and GitHub for version control
+
+## Instructor quick start
+
+1. Clone or download the repository.
+2. Install XAMPP and start Apache and MySQL.
+3. Place the project inside the XAMPP htdocs directory.
+4. Follow DATABASE_SETUP.md to configure the database.
+5. Enable local demonstration mode in the private configuration.
+6. Run the demonstration seed command from the project directory.
+
+macOS:
+
+    /Applications/XAMPP/xamppfiles/bin/php scripts/seed_demo.php --database=sessionspot_demo --yes
+
+Windows:
+
+    C:\xampp\php\php.exe scripts\seed_demo.php --database=sessionspot_demo --yes
+
+7. Retrieve the demonstration credentials displayed by the script.
+8. Open index.html using the configured Apache localhost URL.
+
+## Demonstration accounts
+
+| Email | Purpose |
+| --- | --- |
+| admin@example.test | Administration |
+| attendee@example.test | Attendee reservations |
+| attendee2@example.test | Independent attendee testing |
+| organizer@example.test | Personal event management |
+| education@example.test | Educational organization |
+| business@example.test | Business organization |
+| community@example.test | Community organization |
+
+The initial demonstration contains seven accounts, three organizations,
+fourteen events, twenty-four ticket categories, twenty-seven bookings,
+twenty-nine booking items and eleven saved events.
+
+All demonstration records are fictional. Passwords are generated and
+retained privately by the demonstration setup script.
+
+## Documentation
+
+- [Database setup](DATABASE_SETUP.md)
+- [Instructor testing guide](INSTRUCTOR_TESTING_GUIDE.md)
+- [Test report](TEST_REPORT.md)
+- [Database schema](schema.sql)
+- [Figma design](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=0-1)
+
+## Database structure
+
+| Table | Purpose |
+| --- | --- |
+| users | User accounts |
+| organizations | Organization management |
+| events | Event records |
+| ticket_types | Ticket categories and inventory |
+| bookings | Reservations |
+| booking_items | Reserved ticket quantities |
+| password_resets | Password recovery |
+| saved_events | Saved events |
+| audit_log | Administrative activity |
+| admin_settings | Application settings |
+| rate_limits | Security infrastructure |
+
+There are ten functional tables and one additional security table.
+Each table includes id, created_at, created_by and creation_source.
+
+## Principal database relationships
+
+- Users own organizations and events.
+- Organizations may host multiple events.
+- Events contain multiple ticket types.
+- Users make bookings for events.
+- Bookings contain booking items.
+- Booking items reference ticket types.
+- Users can save multiple events.
+- Password recovery records reference users.
+- Administrative activity and settings reference users where applicable.
+
+See schema.sql for the complete foreign-key definitions.
+
+## Webpage structure
+
+| Page | Purpose |
+| --- | --- |
+| index.html | Event discovery |
+| event.html | Event details |
+| reserve.html | Ticket reservations |
+| confirmation.html | Booking confirmation |
+| my-bookings.html | Booking management |
+| login.html | Authentication |
+| register.html | Registration |
+| forgot-password.html | Recovery request |
+| reset-password.html | Password replacement |
+| profile.html | Account settings |
+| dashboard.html | Organizer dashboard |
+| create-event.html | Event management |
+| attendees.html | Attendee management |
+| admin.html | Administration |
+| help.html | Application guidance |
+
+## Security and concurrency
+
+The application implements password hashing, prepared SQL statements,
+PHP sessions, cookies, CSRF protection, authorization, rate limiting
+and protected poster uploads.
+
+Booking operations use SERIALIZABLE transaction isolation, row locking,
+conditional inventory updates, rollback and bounded deadlock retries.
+
+## Scope and limitations
+
+- Online payment processing is outside the project scope.
+- Priced reservations are payable at the venue.
+- External email delivery requires additional configuration.
+- Local CLI password recovery is available for evaluation.
+- Windows execution has not been independently verified.
+- Complete browser verification remains outstanding.
+- Refer to TEST_REPORT.md for recorded test results.
+
+---
+
+## Detailed implementation documentation
+
+### Detailed application and demonstration guide
 
 Team G13 · Advanced Web Design and Programming. SessionSpot is a real PHP/MySQL event-registration and ticket-reservation application, with 15 HTML5 pages, reusable CSS and vanilla JavaScript/Fetch. It is not a static frontend or browser-local account simulation.
 
