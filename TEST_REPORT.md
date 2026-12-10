@@ -1,3 +1,26 @@
+# SessionSpot Detailed Testing Report
+
+COMP 3540 | Team G13
+
+This document records the technical verification performed throughout the development of SessionSpot. It preserves the results, procedures and limitations documented at each development stage.
+
+## Start Here: Final Verification
+
+For the most accessible overview of the completed verification, refer to the [Final Verification Report](docs/verification/FINAL_TEST_REPORT.md).
+
+Additional supporting documents:
+
+| Document | Purpose |
+| --- | --- |
+| [Instructor testing guide](INSTRUCTOR_TESTING_GUIDE.md) | Practical application walkthroughs |
+| [Installation guide](DATABASE_SETUP.md) | Installation and database configuration |
+| [Database relationships](docs/DATABASE_ERD.md) | Database architecture |
+| [Interface screenshots](docs/screenshots/) | Selected application screenshots |
+
+The historical results below describe tests executed during their respective development stages. They are retained as technical evidence and should not be interpreted as newly executed tests.
+
+---
+
 # SessionSpot Stage 3 — executed demonstration verification
 
 December 10, 2026 · COMP 3540 · Team G13. Stage 3 continues from exact Stage 2 commit `ac3432889dc86f5bec49a0c377823891c3e7b487` on cumulative branch `completion/stage3-demo`. The original schema, transaction/recovery/account services, CSS, navigation and page layouts are preserved. Main remains unchanged. The prior development database and private config were backed up under `.local/stage3-backups/` before switching only the configured local app to a separate `sessionspot_demo` database with a new limited database account.

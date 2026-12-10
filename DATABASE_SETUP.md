@@ -1,4 +1,36 @@
-# SessionSpot V1 — Database and XAMPP setup
+# SessionSpot Installation and Database Setup
+
+COMP 3540 | Team G13
+
+This guide explains how to install SessionSpot on your own computer, configure its database and prepare the application for evaluation.
+
+## Start Here: Recommended Installation
+
+For instructor evaluation, we recommend installing the application with the demonstration dataset. This provides existing accounts, organizations, events, ticket categories and reservations, allowing the main features to be evaluated immediately.
+
+Follow these steps in order:
+
+1. Download or clone the current GitHub repository.
+2. Review the system requirements below.
+3. Install and start Apache and MySQL through XAMPP.
+4. Place the project inside the XAMPP htdocs directory.
+5. Create a dedicated database named sessionspot_demo.
+6. Import schema.sql and configure the application database connection.
+7. Enable local demonstration mode.
+8. Run the demonstration seed command.
+9. Read the generated login credentials and application URL.
+10. Open the application and follow the instructor testing guide.
+
+## Documentation Navigation
+
+| Document | Purpose |
+| --- | --- |
+| [Project README](README.md) | Project overview, features and architecture |
+| [System requirements](#requirements) | Required software and PHP extensions |
+| [Standard installation](#standard-xampp-installation) | Apache, MySQL and application configuration |
+| [Demonstration setup](#recommended-demonstration-database) | Sample records and login credentials |
+| [Troubleshooting](#email-security-and-common-errors) | Common installation and configuration problems |
+| [Instructor testing guide](INSTRUCTOR_TESTING_GUIDE.md) | Instructions for using and evaluating the application |
 
 ## Requirements
 
@@ -12,9 +44,9 @@ PHP 8+ with PDO MySQL, Fileinfo, GD, Mbstring, JSON and sessions; MySQL/MariaDB 
 4. Copy `server/config.example.php` to `server/config.local.php`. Set the DSN (host/port/database or private Unix socket), limited database username/password and exact base URL. A standard local folder might use `http://localhost/SessionSpot`; include a nonstandard Apache port when necessary. Do not copy the developer's local credentials.
 5. Make the local configuration readable only by its owner/Apache group as required. Make `storage/posters/` writable by Apache, without world-writable permissions. On standard Mac XAMPP the web user is normally `daemon`; the optional isolated launcher runs as the current user.
 6. Enable `.htaccess` overrides and authz/headers modules. Directory listings and direct access to private configuration/storage/Git/tests/backups are denied. Keep the supplied root and storage protection files. User images are served through the PHP authorization endpoint, not as executable uploads.
-7. Open your base URL plus `/api/index.php?action=bootstrap`. JSON with `ok: true` proves PHP/PDO/schema availability. Then open `/index.html` and register an account. A 503 is a real service/configuration error; there is no mock fallback.
+7. Open your base URL plus `/api/index.php?action=bootstrap`. JSON with `ok: true` proves PHP/PDO/schema availability. Then follow the recommended demonstration database setup before opening `/index.html`. Alternatively, register a new account if you prefer an empty installation. A 503 is a real service/configuration error; there is no mock fallback.
 
-No actual private password is supplied in this document or ZIP. Local config, databases, sessions, logs and user uploads are excluded from Git and releases.
+No private password is included in the repository or documentation. Demonstration credentials are generated locally during setup. Local config, databases, sessions, logs and user uploads are excluded from Git and releases.
 
 ## Optional isolated Mac XAMPP launcher
 
@@ -24,7 +56,7 @@ From a fresh extraction:
 python3 scripts/start_local.py
 ```
 
-It invokes XAMPP's supported `mysql_install_db`, `mysqld`, `mysql` and `httpd` binaries. The first start creates an isolated `.local/mysql` data directory, an empty instructor database and a random limited database credential. Apache binds loopback port 8080; MariaDB uses a private socket with TCP disabled. The default printed URL is `http://localhost:8080/Faisal/projecPart2/index.html`. Existing configuration/database contents are reused on subsequent starts, including after a service restart.
+It invokes XAMPP's supported `mysql_install_db`, `mysqld`, `mysql` and `httpd` binaries. The first start creates an isolated `.local/mysql` data directory, an empty instructor database and a random limited database credential. Apache binds loopback port 8080; MariaDB uses a private socket with TCP disabled. The launcher prints the application URL. For a portable installation, specify the base path explicitly as shown below. Existing configuration/database contents are reused on subsequent starts, including after a service restart.
 
 For a **separate fresh verification extraction**, with no local configuration yet:
 
@@ -34,9 +66,9 @@ python3 scripts/start_local.py --port 8081 --database sessionspot_verify_final -
 
 This creates an independent data directory/database and serves that extraction at `http://localhost:8081/SessionSpot/index.html`. Existing instances reject conflicting URL/database options rather than silently changing them. `XAMPP_ROOT` may point to another Mac XAMPP installation; other operating systems can use the standard setup above.
 
-## Empty versus optional educational samples
+## Alternative Installation with an Empty Database
 
-Empty is the default: no test identities, admin password or reservations are seeded. After registering an owner, a trusted local operator may run:
+Importing schema.sql creates an empty database. For instructor evaluation, we recommend the complete demonstration dataset instead. After registering an owner, a trusted local operator may run:
 
 ```sh
 /Applications/XAMPP/xamppfiles/bin/php scripts/seed_samples.php --owner=owner@example.com
@@ -129,7 +161,7 @@ Creation metadata is written by the server and is not accepted from API payloads
 The local pre-synchronization recovery copy is `.local-backups/project-before-stage1.tar.gz`, with the SessionSpot-only table/trigger dump in `.local-backups/sessionspot-before-stage1.sql`. Both are private/ignored and blocked by Apache. The shared XAMPP routines metadata has a pre-existing MariaDB version mismatch; the table/trigger dump succeeded without `--routines`. No system-table upgrade or unrelated database change was made.
 
 
-## Stage 2 transaction guarantees
+## Database Transactions and Inventory Protection
 
 Reservation, cancellation, event editing and event cancellation explicitly select `SERIALIZABLE` before BEGIN. PDO connection timeout is five seconds, InnoDB row-lock waits three seconds and metadata-lock waits five seconds. Inventory writers acquire the event row first, then ticket rows ordered by ID, then booking rows (ordered by ID for bulk event cancellation). Credential recovery separately locks the user before reset records. Prepared PDO statements and InnoDB foreign keys/checks/unique request keys remain enabled.
 
@@ -143,7 +175,7 @@ Pure SQL reservation/cancellation/event-status/recovery operations retry only My
 2. In a **trusted local terminal**:
 
    ```sh
-   cd /Applications/XAMPP/xamppfiles/htdocs/Faisal/SessionSpot_Project
+   cd /path/to/your/SessionSpot
    /Applications/XAMPP/xamppfiles/bin/php scripts/manage.php issue-reset
    ```
 
@@ -154,7 +186,7 @@ Pure SQL reservation/cancellation/event-status/recovery operations retry only My
 Public Forgot password still requires configured email delivery and truthfully reports an unavailable service otherwise. Reset consumption is independently rate-limited (30 attempts per IP per 15 minutes); existing login/registration/reset-request throttles remain. Outbound mail delivery and production deployment are separate operational tasks. Stage 2 adds no schema migration and does not convert legacy records or seed a demonstration dataset.
 
 
-## Stage 3: complete, reproducible local demonstration
+## Recommended Demonstration Database
 
 The seed is optional, CLI-only and off by default. `schema.sql` remains a clean eleven-table installation schema; no real dump, account password or local config is distributed. Use a **separate** `sessionspot_demo` (or `sessionspot_demo_<suffix>`) database. Existing development, instructor and unrelated databases are never reset or converted.
 
@@ -176,7 +208,7 @@ The seed is optional, CLI-only and off by default. `schema.sql` remains a clean 
 
    Other PHP installations can use `php scripts/seed_demo.php --database=sessionspot_demo --yes`. PDO MySQL, GD, Fileinfo and FreeType/TrueType font support must be enabled. PHP uses the committed PNGs during seeding, so generating posters is not an installation prerequisite. No Unix shell utility, email relay or external image API is needed by the demo seed.
 4. Read the printed application URL and seven `@example.test` credentials. A strong shared demonstration-only password is generated on first initialization and stored using `password_hash` separately for each account. It is displayed only by the trusted CLI and retained in `.local/demo-credentials-<database>.json` (0600, ignored, HTTP-denied). On Windows restrict that private directory with the local user ACL as well. Optional `--password-stdin` accepts an initial password through stdin, avoiding secrets in command arguments. No fixed usable password is committed.
-5. Open the URL and sign in. Rerunning the same seed command displays retained credentials and validates consistency, without changing rows/passwords or reinstalling posters. If someone changes a demo password, the script reports that rather than printing an incorrect password or resetting the account; use the Stage 2 private recovery flow. `--json` emits the same sensitive CLI credential summary for private harnesses; never put its output in public reports.
+5. Open the URL and sign in. Rerunning the same seed command displays retained credentials and validates consistency, without changing rows/passwords or reinstalling posters. If someone changes a demo password, the script reports that rather than printing an incorrect password or resetting the account; use the private password recovery procedure described in this guide. `--json` emits the same sensitive CLI credential summary for private harnesses; never put its output in public reports.
 
 Safety checks require CLI execution, explicit local/test mode and demo opt-in, a loopback app URL/local database connection, an allowed dedicated database identity, and an exact matching `--database` confirmation. Without `--yes`, an interactive `DEMO <database>` confirmation is also required. Reserved email/ID conflicts are refused instead of adopting unrelated accounts. An advisory lock serializes seed processes. Initial record creation is one SERIALIZABLE transaction with conditional stock updates and validation; failures roll back database writes and remove newly installed poster files. Unknown connection outcomes retain files for safe inspection. A durable `demo.initialize` audit marker prevents reruns from recreating deleted/edited records or changing dates, settings, bookmarks and subsequent bookings. There is intentionally no destructive reset option.
 

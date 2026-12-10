@@ -4,6 +4,18 @@ COMP 3540 — Advanced Web Design and Programming
 Team G13
 Verification date: December 10, 2026
 
+## Reading This Report
+
+This report summarizes the verification completed during the final development phase. It includes automated checks, browser testing, selected manual interactions and supporting evidence.
+
+The results should be considered together with the documented verification limitations. A completed automated check does not necessarily establish that every related manual workflow has been tested.
+
+For independent evaluation, follow the [instructor testing guide](../../INSTRUCTOR_TESTING_GUIDE.md).
+
+For installation, refer to the [database setup guide](../../DATABASE_SETUP.md).
+
+For detailed historical testing procedures, refer to the [technical testing report](../../TEST_REPORT.md).
+
 ## Automated Verification
 
 | Test category | Result |

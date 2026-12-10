@@ -6,6 +6,21 @@ Thompson Rivers University | Fall 2026 | Team G13
 
 Instructor: Dr. Ghazanfar Latif
 
+## Start Here: Instructor Evaluation
+
+The following documents provide everything needed to install, operate and evaluate SessionSpot. We recommend reading them in this order.
+
+| Step | Document | Purpose |
+| --- | --- | --- |
+| 1 | [README](README.md) | Understand the project and review the quick start instructions below. |
+| 2 | [Installation and Database Setup](DATABASE_SETUP.md) | Install the application, configure the database and generate demonstration accounts. |
+| 3 | [Instructor Testing Guide](INSTRUCTOR_TESTING_GUIDE.md) | Obtain login credentials and follow detailed application walkthroughs. |
+| 4 | [Database Relationships](docs/DATABASE_ERD.md) | Review the database structure and relationships. |
+| 5 | [Final Verification Report](docs/verification/FINAL_TEST_REPORT.md) | Review completed tests, supporting evidence and remaining limitations. |
+| 6 | [Detailed Testing Report](TEST_REPORT.md) | Review the technical verification performed throughout development. |
+
+For the quickest evaluation, we recommend using the populated demonstration database. It provides existing accounts, organizations, events and reservations without requiring the instructor to create every record manually.
+
 ## Project overview
 
 SessionSpot is a database-driven web application that brings attendees,
@@ -120,6 +135,31 @@ retained privately by the demonstration setup script.
 - [Test report](TEST_REPORT.md)
 - [Database schema](schema.sql)
 - [Figma design](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=0-1)
+
+## Figma Design and Implementation
+
+We used Figma to establish the visual direction, page layouts and user experience of SessionSpot before implementing the functional application.
+
+[View the original SessionSpot Figma design](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=0-1)
+
+The original design contains six principal screens, which correspond to the following implemented webpages.
+
+| Original Figma screen | Implemented webpage | Purpose |
+| --- | --- | --- |
+| [Event discovery](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=2-2) | `index.html` | Discover and browse available events. |
+| [Registration](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=2-238) | `register.html` | Create an individual or organization account. |
+| [Login](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=2-240) | `login.html` | Access an existing account. |
+| [Reservation](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=2-242) | `reserve.html` | Select tickets and complete a reservation. |
+| [Organizer dashboard](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=2-307) | `dashboard.html` | Manage events and organizer activities. |
+| [My bookings](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=2-372) | `my-bookings.html` | Review and manage personal reservations. |
+
+During implementation, we extended these six designs into fifteen functional webpages while maintaining a consistent visual identity through typography, colors, navigation, buttons, cards and reusable interface components.
+
+The implemented application also incorporates live database content, account validation, conditional registration fields, reservation availability and role-specific functionality. Consequently, some interface elements differ from the original static designs to accommodate actual application behavior.
+
+The original Figma design remains the visual reference for the project. However, exact pixel-level equivalence has not been fully verified.
+
+Selected screenshots of the implemented application are available in the [interface screenshots folder](docs/screenshots/).
 
 ## Database structure
 
@@ -291,7 +331,7 @@ A fresh schema contains no accounts or bookings. Choose the deliberate Stage 3 d
 - `tests/`: maintained verification tools. The development checkout also retains historical local-state fixtures under protected tests, never as application JavaScript or in this release.
 - Four main documents: this README, DATABASE_SETUP, INSTRUCTOR_TESTING_GUIDE and TEST_REPORT.
 
-[Figma design reference](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Untitled?node-id=0-1). Six original frames map to index (2:2), register (2:238), login (2:240), reserve (2:242), dashboard (2:307) and my-bookings (2:372); nine other pages extend that system. Both stylesheets, all fonts/SVGs/icons and component styling are preserved. Live data, conditional organization fields and removal of fake SSO/obsolete demo text are intentional functional differences. Decorative ticket text is undated. Exact pixel parity is not claimed; no new Figma extraction was performed for final cleanup.
+[Figma design reference](https://www.figma.com/design/R4uts93cpB94GfJPufj2mU/Project-Interface-Design-v1?node-id=0-1). Six original frames map to index (2:2), register (2:238), login (2:240), reserve (2:242), dashboard (2:307) and my-bookings (2:372); nine other pages extend that system. Both stylesheets, all fonts/SVGs/icons and component styling are preserved. Live data, conditional organization fields and removal of fake SSO/obsolete demo text are intentional functional differences. Decorative ticket text is undated. Exact pixel parity is not claimed; no new Figma extraction was performed for final cleanup.
 
 ## Limits and future work
 
@@ -321,3 +361,11 @@ a fresh local installation and Chromium browser testing.
 
 
 - [Database relationship diagram](docs/DATABASE_ERD.md)
+
+## AI Usage Disclosure
+
+Throughout the development of SessionSpot, we used AI tools, including ChatGPT and Codex, to assist with brainstorming, project planning, code generation, implementation, debugging, documentation and testing.
+
+These tools helped us translate our project requirements and Figma designs into a functional web application, identify technical issues and improve the system.
+
+Our team remains responsible for the project decisions, design direction, integration, review, evaluation and final submission. The testing reports document the verification performed and identify areas that still require further testing.
