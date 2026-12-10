@@ -364,8 +364,4 @@ a fresh local installation and Chromium browser testing.
 
 ## AI Usage Disclosure
 
-Throughout the development of SessionSpot, we used AI tools, including ChatGPT and Codex, to assist with brainstorming, project planning, code generation, implementation, debugging, documentation and testing.
-
-These tools helped us translate our project requirements and Figma designs into a functional web application, identify technical issues and improve the system.
-
-Our team remains responsible for the project decisions, design direction, integration, review, evaluation and final submission. The testing reports document the verification performed and identify areas that still require further testing.
+Throughout the development of SessionSpot, we used AI tools like ChatGPT, to assist with brainstorming, project planning, implementation, debugging, documentation and testing. These tools helped us translate our project requirements and Figma designs into a functional web application, identify technical issues and improve the system. Our team remains responsible for the project decisions, design direction, implementation/ integration, review, evaluation and final submission. The testing reports document the verification performed and identify areas that still require further testing.
